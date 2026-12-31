@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="ru" data-skin="blocks">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Training</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@font-face { font-family: "Press Start 2P"; font-weight: 400; font-display: swap; src: url(fonts/press-start-2p-cyrillic-400-normal.woff2) format("woff2"); unicode-range: U+0400-04FF, U+2116; }
+@font-face { font-family: "Press Start 2P"; font-weight: 400; font-display: swap; src: url(fonts/press-start-2p-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Handjet"; font-weight: 600; font-display: swap; src: url(fonts/handjet-cyrillic-600-normal.woff2) format("woff2"); unicode-range: U+0400-04FF, U+2116; }
+@font-face { font-family: "Handjet"; font-weight: 600; font-display: swap; src: url(fonts/handjet-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Rubik"; font-weight: 700; font-display: swap; src: url(fonts/rubik-cyrillic-700-normal.woff2) format("woff2"); unicode-range: U+0400-04FF, U+2116; }
+@font-face { font-family: "Rubik"; font-weight: 700; font-display: swap; src: url(fonts/rubik-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Rubik"; font-weight: 800; font-display: swap; src: url(fonts/rubik-cyrillic-800-normal.woff2) format("woff2"); unicode-range: U+0400-04FF, U+2116; }
+@font-face { font-family: "Rubik"; font-weight: 800; font-display: swap; src: url(fonts/rubik-latin-800-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+/* Скин «Пещера»: камень, факел, пиксельные грани. */
+[data-skin="blocks"] {
+  --font: "Handjet", ui-monospace, monospace;
+  --display: "Press Start 2P", ui-monospace, monospace;
+  --w-body: 600; --w-strong: 400;
+  --fs-body: 20px; --fs-dim: 18px; --fs-h1: 18px; --fs-strong: 12px; --fs-btn: 12px; --fs-h2: 11px; --fs-level: 20px;
+  --ground: #29241f;
+  --panel: #453e36; --panel-hi: #6a6055; --panel-lo: #1a1613;
+  --slot: #2f2a25;
+  --ink: #f3ead8; --ink-dim: #b9ad99;
+  --accent: #f2a93b; --accent-ink: #2a1c05; --accent-lo: #9a620f;
+  --xp: #7bd63f;
+  --ok: #7bd63f; --miss: #e5463a;
+  --radius: 0px; --gap: 12px;
+}
+/* Скин «Парк»: яркий пластик, толстый контур, круглые углы. */
+[data-skin="toy"] {
+  --font: "Rubik", system-ui, sans-serif;
+  --display: "Rubik", system-ui, sans-serif;
+  --w-body: 700; --w-strong: 800;
+  --fs-body: 16px; --fs-dim: 13px; --fs-h1: 26px; --fs-strong: 16px; --fs-btn: 16px; --fs-h2: 13px; --fs-level: 26px;
+  --ground: #1f6fd0;
+  --panel: #ffffff; --panel-hi: #ffffff; --panel-lo: #14213d;
+  --slot: #e8f1fb;
+  --ink: #14213d; --ink-dim: #52607a;
+  --accent: #ffd02b; --accent-ink: #14213d; --accent-lo: #14213d;
+  --xp: #25c160;
+  --ok: #0f7a3a; --miss: #c81e35;
+  --radius: 18px; --gap: 14px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  background: var(--ground); color: var(--ink);
+  font: var(--w-body) var(--fs-body)/1.3 var(--font);
+  padding: 14px 14px calc(96px + env(safe-area-inset-bottom));
+  min-height: 100vh; -webkit-text-size-adjust: 100%;
+}
+[data-skin="blocks"] body { background-image: linear-gradient(rgba(0,0,0,.16) 2px, transparent 2px), linear-gradient(90deg, rgba(0,0,0,.16) 2px, transparent 2px); background-size: 36px 36px; }
+[data-skin="toy"] body { background-image: radial-gradient(rgba(255,255,255,.16) 3px, transparent 4px); background-size: 26px 26px; }
+main { max-width: 460px; margin: 0 auto; display: grid; gap: var(--gap); }
+h1, h2, p { margin: 0; }
+h1 { font: var(--w-strong) var(--fs-h1)/1.2 var(--display); }
+h2 { font: var(--w-strong) var(--fs-h2)/1.3 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 12px; }
+.dim { color: var(--ink-dim); font-size: var(--fs-dim); }
+.strong, .row b, .task .t b, .mark { font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+.num { font-variant-numeric: tabular-nums; }
+
+.panel { background: var(--panel); padding: 14px; border-radius: var(--radius); }
+[data-skin="blocks"] .panel { box-shadow: inset 3px 3px 0 var(--panel-hi), inset -3px -3px 0 var(--panel-lo); }
+[data-skin="toy"] .panel { border: 3px solid var(--panel-lo); box-shadow: 0 5px 0 var(--panel-lo); }
+
+/* Шапка */
+.top { display: flex; align-items: center; gap: 12px; }
+.top .who { flex: 1; min-width: 0; }
+.top h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-skin="toy"] .top h1, [data-skin="toy"] .top .dim { color: #fff; }
+.avatar { flex: none; width: 58px; height: 58px; position: relative; margin-right: 6px; }
+.avatar .face { width: 100%; height: 100%; display: block; }
+[data-skin="blocks"] .avatar .face { box-shadow: 0 0 0 3px var(--panel-lo); }
+.avatar .chip {
+  position: absolute; right: -8px; bottom: -6px; min-width: 26px; height: 22px; padding: 0 5px; display: grid; place-content: center;
+  background: var(--accent); color: var(--accent-ink); font: var(--w-strong) 11px/1 var(--display);
+}
+[data-skin="blocks"] .avatar .chip { box-shadow: inset 2px 2px 0 #ffd58a, inset -2px -2px 0 var(--accent-lo); }
+[data-skin="toy"] .avatar .chip { font-size: 13px; border: 2.5px solid var(--panel-lo); border-radius: 999px; }
+.skin-btn {
+  flex: none; height: 44px; padding: 0 12px; font: var(--w-body) var(--fs-dim)/1 var(--font);
+  background: var(--panel); color: var(--ink); border: 0; border-radius: var(--radius); cursor: pointer;
+}
+[data-skin="blocks"] .skin-btn { box-shadow: inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo); }
+[data-skin="toy"] .skin-btn { border: 3px solid var(--panel-lo); box-shadow: 0 3px 0 var(--panel-lo); border-radius: 999px; }
+.skin-btn:active { transform: translateY(2px); }
+.top { gap: 8px; }
+
+/* Полосы */
+.bar { height: 18px; background: var(--slot); border-radius: var(--radius); overflow: hidden; position: relative; }
+[data-skin="blocks"] .bar { box-shadow: inset 2px 2px 0 var(--panel-lo); }
+[data-skin="toy"] .bar { border: 3px solid var(--panel-lo); height: 22px; border-radius: 999px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--xp); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+[data-skin="blocks"] .bar i { background-image: repeating-linear-gradient(90deg, transparent 0 14px, rgba(0,0,0,.28) 14px 16px); }
+.bar.gold i { background-color: var(--accent); }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+
+/* Задания */
+.tasks { display: grid; gap: 8px; }
+.task { display: flex; align-items: center; gap: 10px; background: var(--slot); padding: 10px 10px 10px 12px; border-radius: var(--radius); min-height: 60px; }
+[data-skin="toy"] .task { border: 3px solid var(--panel-lo); }
+.task .t { flex: 1; min-width: 0; }
+.task .t b { display: block; overflow-wrap: anywhere; margin-bottom: 4px; }
+.task.done .t b { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-dim); }
+.mark { flex: none; font-size: calc(var(--fs-strong) - 2px); }
+.mark.ok { color: var(--ok); } .mark.miss { color: var(--miss); }
+.go {
+  flex: none; min-width: 100px; height: 48px; padding: 0 14px; border: 0; cursor: pointer;
+  font: var(--w-strong) var(--fs-btn)/1 var(--display); background: var(--accent); color: var(--accent-ink); border-radius: var(--radius);
+}
+[data-skin="blocks"] .go { box-shadow: inset 3px 3px 0 #ffd58a, inset -3px -3px 0 var(--accent-lo); }
+[data-skin="toy"] .go { border: 3px solid var(--panel-lo); box-shadow: 0 4px 0 var(--panel-lo); border-radius: 14px; }
+.go:active { transform: translateY(3px); }
+[data-skin="toy"] .go:active { box-shadow: 0 1px 0 var(--panel-lo); }
+.go:focus-visible, .skin-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.start.off { display: none; }
+.hd { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 30px; margin-bottom: 10px; }
+.row > .hd { margin: 0; } .row:has(> .hd) { align-items: center; }
+.hd > * { margin: 0; min-width: 0; }
+.q { flex: none; position: relative; width: 30px; height: 30px; padding: 0; border: 2px solid var(--ink-dim); border-radius: var(--radius); background: var(--slot); color: var(--ink); font: var(--w-strong) 16px/1 var(--display); cursor: pointer; }
+.q::after { content: ""; position: absolute; inset: -9px; }
+.q.on { background: var(--accent); color: var(--accent-ink); }
+.q:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hint { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid var(--accent); border-radius: calc(var(--radius) / 2); background: var(--slot); color: var(--ink); font-size: max(15px, var(--fs-dim)); line-height: 1.45; }
+.hint[hidden] { display: none; }
+#screen > .hint, .f > .hd, .f > .hint { margin: 0; }
+.task .late { display: block; margin-top: 2px; }
+.mark.opens { max-width: 88px; text-align: right; }
+.go[disabled] { opacity: .55; cursor: default; transform: none; }
+.empty { color: var(--ink-dim); padding: 6px 0; }
+
+/* Сундук */
+.chest-row { display: flex; gap: 14px; align-items: center; }
+.chest { flex: none; width: 64px; height: 54px; position: relative; }
+.chest .lid, .chest .box { position: absolute; left: 0; right: 0; background: #8a5a2b; }
+.chest .lid { top: 4px; height: 20px; transform-origin: 0 100%; transition: transform .4s; border-radius: calc(var(--radius) / 2) calc(var(--radius) / 2) 0 0; }
+.chest .box { bottom: 0; height: 30px; }
+.chest .lid, .chest .box { box-shadow: inset 0 0 0 3px #4d2f12, inset 0 -6px 0 rgba(0,0,0,.18); }
+.chest .lock { position: absolute; left: 26px; top: 18px; width: 12px; height: 14px; background: var(--accent); box-shadow: 0 0 0 2px #4d2f12; z-index: 1; }
+.chest.open .lid { transform: rotate(-28deg) translateY(-4px); }
+.chest.open .lock { display: none; }
+.chest.open { animation: bob 1.8s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+.chest.open .box { background: linear-gradient(#f6d44a 0 9px, #8a5a2b 9px); }
+.chest.gold .lid, .chest.gold .box { background-color: #e0a91e; }
+.chest.gold.open .box { background: linear-gradient(#fff3a8 0 9px, #e0a91e 9px); }
+.chest-row .info { flex: 1; min-width: 0; }
+.prize { margin-top: 8px; overflow-wrap: anywhere; }
+
+/* Стройка: поле 10×12, блок ставится нажатием. */
+.world { display: grid; grid-template-columns: repeat(10, 1fr); border-radius: var(--radius); overflow: hidden; touch-action: manipulation; }
+[data-skin="blocks"] .world { background: linear-gradient(#16203a, #2c3e66 70%, #3b4d74); box-shadow: inset 0 0 0 3px var(--panel-lo); padding: 3px; }
+[data-skin="toy"] .world { background: linear-gradient(#bfe3ff, #eaf7ff); border: 3px solid var(--panel-lo); gap: 2px; padding: 4px; }
+canvas.world { display: block; width: 100%; padding: 0 !important; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.tools { display: flex; gap: 6px; margin: 10px 0 0; }
+.tools .skin-btn.on { background: var(--accent); color: var(--accent-ink); }
+.tools #undo { margin-left: auto; }
+.tools .skin-btn { padding: 0 10px; }
+.tools #undo, .tools #turn { flex: 0 1 64px; min-width: 0; padding: 0 2px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 14px; line-height: 1; }
+[data-skin="toy"] .tools #undo, [data-skin="toy"] .tools #turn { font-size: 12px; flex-basis: 72px; }
+.tools span { font: 700 18px/1 system-ui, sans-serif; }
+.tools .skin-btn[disabled] { opacity: .5; cursor: default; }
+.cell { aspect-ratio: 1; position: relative; }
+.cell:not(.b) { box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+[data-skin="toy"] .cell:not(.b) { box-shadow: inset 0 0 0 1px rgba(20,33,61,.08); border-radius: 5px; }
+.cell.pop { animation: drop .28s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes drop { from { transform: scale(.4) translateY(-10px); opacity: 0; } }
+@keyframes pulse { 50% { opacity: .35; } }
+[data-skin="blocks"] .b { box-shadow: inset 3px 3px 0 rgba(255,255,255,.28), inset -3px -3px 0 rgba(0,0,0,.35); }
+[data-skin="blocks"] .m0 { background: #8a5a34; }
+[data-skin="blocks"] .m1 { background: linear-gradient(#63ab32 0 34%, #8a5a34 34%); }
+[data-skin="blocks"] .m2 { background: #8f8f8f; }
+[data-skin="blocks"] .m3 { background: repeating-linear-gradient(0deg, #b8843d 0 6px, #94672a 6px 8px); }
+[data-skin="blocks"] .m4 { background: linear-gradient(0deg, transparent 44%, #e3c2a8 44% 56%, transparent 56%), #b34a34; }
+[data-skin="blocks"] .m5 { background: linear-gradient(135deg, rgba(255,255,255,.55) 0 18%, rgba(160,220,255,.38) 18% 100%); }
+[data-skin="blocks"] .m6 { background: #f2c230; }
+[data-skin="blocks"] .m7 { background: linear-gradient(135deg, #b8fff6 0 30%, #2fc9c0 30% 100%); }
+[data-skin="toy"] .b { border: 2.5px solid var(--panel-lo); border-radius: 7px; }
+[data-skin="toy"] .b::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: rgba(255,255,255,.45); border: 2px solid rgba(20,33,61,.35); }
+[data-skin="toy"] .m0 { background: #ff4757; } [data-skin="toy"] .m1 { background: #25c160; }
+[data-skin="toy"] .m2 { background: #ffd02b; } [data-skin="toy"] .m3 { background: #2b8ef0; }
+[data-skin="toy"] .m4 { background: #ff8a1f; } [data-skin="toy"] .m5 { background: #9b5de5; }
+[data-skin="toy"] .m6 { background: #ffffff; } [data-skin="toy"] .m7 { background: #ff7ac3; }
+
+.palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.sw { height: 44px; position: relative; border: 0; padding: 0; cursor: pointer; display: grid; place-content: center; color: #fff; font: var(--w-strong) 12px/1 var(--display); }
+.sw.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
+[data-skin="toy"] .sw.sel { outline-color: var(--accent); box-shadow: 0 0 0 3px var(--panel-lo); }
+.sw.lock { background: #55504a !important; color: #d8d0c4; cursor: default; }
+[data-skin="toy"] .sw.lock::after { display: none; }
+[data-skin="toy"] .ma::after, [data-skin="toy"] .mb::after, [data-skin="toy"] .mc::after, [data-skin="toy"] .md::after, [data-skin="toy"] .me::after, [data-skin="toy"] .mf::after, [data-skin="toy"] .mg::after, [data-skin="toy"] .mh::after { display: none; }
+
+.sw:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Трофеи */
+.trophies { display: grid; gap: 8px; }
+.tr { display: flex; align-items: center; gap: 12px; background: var(--slot); padding: 8px 12px 8px 8px; border-radius: var(--radius); }
+[data-skin="toy"] .tr { border: 3px solid var(--panel-lo); }
+.tr .ic { flex: none; width: 44px; height: 44px; position: relative; display: grid; place-content: center; background: var(--panel); color: var(--ink-dim); border-radius: var(--radius); font: var(--w-strong) 13px/1 var(--display); }
+.ico { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: miter; }
+[data-skin="toy"] .ico { stroke-linecap: round; stroke-linejoin: round; }
+.tr .ic i { position: absolute; right: -5px; bottom: -5px; min-width: 20px; height: 20px; padding: 0 3px; display: grid; place-content: center; background: var(--ink); color: var(--panel); font: 700 13px/1 system-ui, sans-serif; font-style: normal; border-radius: 999px; }
+[data-skin="toy"] .tr .ic { border-radius: 12px; background: #fff; }
+.tr .t { flex: 1; min-width: 0; }
+.tr .t b { display: block; font: var(--w-strong) var(--fs-strong)/1.35 var(--display); margin-bottom: 2px; }
+.tr:not(.got) .t b { color: var(--ink-dim); }
+.tr.got .ic { background: var(--accent); color: var(--accent-ink); }
+[data-skin="toy"] .tr.got .ic { box-shadow: inset 0 0 0 2.5px var(--panel-lo); }
+.tr .ok { flex: none; color: var(--ok); }
+.streak-ico { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; margin: 0 3px 0 2px; }
+
+/* Нижние вкладки */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  background: var(--panel); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+[data-skin="blocks"] .tabs { box-shadow: inset 0 3px 0 var(--panel-hi); }
+[data-skin="toy"] .tabs { border-top: 3px solid var(--panel-lo); }
+.tabs button {
+  position: relative; height: 56px; border: 0; background: transparent; color: var(--ink-dim); cursor: pointer; border-radius: var(--radius);
+  display: grid; place-content: center; justify-items: center; gap: 3px; font: var(--w-body) 17px/1 var(--font);
+}
+[data-skin="toy"] .tabs button { font-size: 13px; border-radius: 14px; }
+.tabs button .ico { width: 22px; height: 22px; }
+.tabs button b { font-weight: inherit; }
+.tabs button.on { background: var(--slot); color: var(--ink); }
+[data-skin="blocks"] .tabs button.on { box-shadow: inset 2px 2px 0 var(--panel-lo), inset -2px -2px 0 var(--panel-hi); }
+[data-skin="toy"] .tabs button.on { box-shadow: inset 0 0 0 3px var(--panel-lo); }
+.tabs button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.tabs .dot { position: absolute; top: 6px; left: calc(50% + 12px); width: 10px; height: 10px; background: #d9342b; border-radius: 999px; }
+.tabs .on .dot { display: none; }
+
+/* Праздник: новый уровень и конфетти */
+.overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; background: rgba(0,0,0,.72); padding: 24px; text-align: center; }
+.overlay .card { background: var(--panel); color: var(--ink); padding: 26px 22px; border-radius: var(--radius); min-width: 250px; animation: drop .4s cubic-bezier(.2,.9,.3,1.3); }
+[data-skin="blocks"] .overlay .card { box-shadow: inset 4px 4px 0 var(--panel-hi), inset -4px -4px 0 var(--panel-lo); }
+[data-skin="toy"] .overlay .card { border: 4px solid var(--panel-lo); box-shadow: 0 8px 0 var(--panel-lo); }
+.overlay .big { font: var(--w-strong) 56px/1 var(--display); color: var(--accent); margin: 14px 0; }
+[data-skin="toy"] .overlay .big { -webkit-text-stroke: 3px var(--panel-lo); paint-order: stroke fill; }
+.overlay .gift { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; }
+.overlay .gift .sw { width: 40px; height: 40px; cursor: default; }
+.bit { position: fixed; width: 9px; height: 9px; z-index: 11; pointer-events: none; animation: fly .8s cubic-bezier(.1,.7,.3,1) forwards; }
+[data-skin="toy"] .bit { border-radius: 50%; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+
+/* Состояния экрана */
+.skeleton { height: 72px; background: var(--panel); border-radius: var(--radius); opacity: .6; animation: pulse 1.2s ease-in-out infinite; }
+.notice { text-align: center; padding: 28px 16px; }
+.notice p { margin: 8px 0 16px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 80px); z-index: 6;
+  background: var(--panel-lo); color: #fff; padding: 10px 18px; font-weight: var(--w-strong); border-radius: var(--radius);
+  transition: transform .25s, opacity .25s; pointer-events: none; white-space: nowrap; opacity: 0;
+}
+[data-skin="toy"] .toast { border-radius: 999px; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+.demo { text-align: center; font-size: 12px; color: var(--ink-dim); }
+[data-skin="toy"] .demo { color: #fff; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Подходы: кубики заполняются по одному. */
+.pips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pips i { width: 26px; height: 14px; background: var(--panel-lo); opacity: .35; border-radius: calc(var(--radius) / 3); }
+.pips i.on { background: var(--xp); opacity: 1; }
+.pips i.new { animation: pip .35s cubic-bezier(.2,.9,.3,1.6); }
+@keyframes pip { from { transform: scale(.2, 1.8); } }
+
+/* Отклик на действия. Всё короче полусекунды и не мешает нажимать дальше. */
+.enter { animation: enter .32s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes enter { from { transform: translateY(18px); opacity: 0; } }
+.task.just { animation: just .45s cubic-bezier(.2,.9,.3,1.4); }
+@keyframes just { 0% { transform: scale(.94); } 50% { transform: scale(1.03); } }
+.avatar.jump .face { animation: jump .55s cubic-bezier(.3,.7,.3,1); }
+@keyframes jump { 0% { transform: scale(1.08, .86); } 35% { transform: translateY(-16px) scale(.94, 1.08); } 75% { transform: scale(1.06, .92); } }
+.avatar { cursor: pointer; border: 0; padding: 0; background: none; color: inherit; }
+.chest { cursor: pointer; }
+.chest.hit { animation: hit .5s; }
+@keyframes hit { 20% { transform: rotate(-7deg); } 45% { transform: rotate(6deg); } 70% { transform: rotate(-3deg); } }
+.star { position: fixed; z-index: 11; width: 22px; height: 22px; margin: -11px; pointer-events: none; color: var(--panel-lo); }
+.star .ico { width: 22px; height: 22px; fill: var(--accent); }
+.tabs button .ico { transition: transform .2s cubic-bezier(.2,.9,.3,1.6); }
+.tabs button.on .ico { transform: translateY(-2px) scale(1.12); }
+.tabs.four { grid-template-columns: repeat(4, 1fr); }
+/* Карточка «Как делать» */
+.how { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 -8px; padding: 0; border: 0; background: none; color: var(--ink); font: var(--w-body) var(--fs-dim)/1 var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.how .ico { width: 16px; height: 16px; }
+.how:focus-visible, .ex-view:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ex-over { place-content: stretch; align-items: center; justify-items: center; overflow: auto; padding: 16px; }
+.overlay .ex-card { width: 100%; max-width: 420px; padding: 18px 16px; display: grid; gap: 12px; text-align: left; }
+.ex-card h1 { font-size: calc(var(--fs-h1) * .9); overflow-wrap: anywhere; }
+.ex-view { display: block; width: 100%; padding: 0; border: 0; background: var(--slot); color: var(--ink); border-radius: var(--radius); cursor: pointer; position: relative; overflow: hidden; }
+.ex-view canvas { display: block; width: 100%; max-width: 380px; margin: 0 auto; }
+.ex-view.paused::after { content: ""; position: absolute; right: 14px; top: 14px; border: solid transparent; border-width: 11px 0 11px 18px; border-left-color: currentColor; }
+.ex-tips { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+/* Таймер упражнения */
+.overlay .tm { text-align: center; }
+.tm-phase { font: var(--w-strong) var(--fs-btn)/1.3 var(--display); }
+.overlay .tm .big { font-size: 72px; margin: 0; color: var(--ink); }
+.overlay .tm[data-phase="work"] .big { color: var(--accent); }
+.overlay .tm[data-phase="done"] .big { color: var(--ok); }
+.tm .big .ico { display: block; width: 72px; height: 72px; margin: 0 auto; }
+.tm .bar i { transition: width .2s linear; }
+.tm .pips { justify-content: center; margin: 0; }
+.tm .ex-view { transition: opacity .2s; }
+.tm:not([data-phase="work"]) .ex-view { opacity: .45; }
+.tm-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.tm-row .skin-btn { padding: 0 6px; }
+.tm-row .off { text-decoration: line-through; opacity: .7; }
+.rest { display: inline-block; margin-top: 8px; color: var(--ink); font-size: var(--fs-dim); }
+.ex-video { width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* Группы заданий, свои задания */
+.grp { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 8px 0 0; }
+.grp:first-child { margin-top: 0; }
+.grp b { font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+.wide { width: 100%; }
+.lvl { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.lvl .bar { flex: 1; height: 8px; } [data-skin="toy"] .lvl .bar { height: 12px; border-width: 2px; }
+.lvl .num { flex: none; font-size: 13px; line-height: 1; }
+.start { display: flex; align-items: center; gap: 12px; }
+.start > .ico { flex: none; width: 34px; height: 34px; color: var(--accent); }
+.start .t { flex: 1; min-width: 0; } .start b { display: block; } .start .dim:empty { display: none; }
+.look { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Заказы жителей */
+.panel.off { display: none; }
+/* Цель и шаг на стройке */
+.goal { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.goal .t { flex: 1; min-width: 0; }
+.goal .t b { display: block; font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+.goal .face { width: 48px; height: 48px; }
+.goal .how { flex: none; margin: 0; align-self: flex-start; }
+.g-ico { flex: none; width: 40px; height: 40px; color: var(--accent); }
+.chips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: max(15px, var(--fs-dim)); }
+.chips li { display: flex; align-items: center; gap: 5px; }
+.chips i { width: 18px; height: 18px; padding: 0; min-width: 0; min-height: 0; }
+.chips .ico { width: 16px; height: 16px; }
+.chips .ok { color: var(--ok); }
+.step { display: flex; align-items: center; gap: 10px; min-height: calc(2lh + 18px); margin-bottom: 10px; padding: 8px 12px; background: var(--slot); border-left: 4px solid var(--accent); border-radius: calc(var(--radius) / 2); line-height: 1.4; }
+.step p { flex: 1; min-width: 0; margin: 0; }
+.step.ok { border-left-color: var(--ok); }
+.step .mini { flex: none; }
+.plans summary::after { content: "▾"; margin-left: 8px; } .plans details[open] > summary::after { content: "▴"; }
+.pick-g { display: grid; gap: 2px; margin-top: 10px; }
+.pick-g b { font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+#build-next { margin-top: 10px; } #build-next:empty { display: none; }
+.plan.own .g-ico { margin: 0 6px; }
+[data-skin="toy"] .g-ico { color: var(--ink); }
+#city-save { margin-top: 10px; }
+.orders { display: grid; gap: 10px; }
+.order { background: var(--slot); padding: 10px; border-radius: var(--radius); display: grid; gap: 8px; }
+[data-skin="toy"] .order { border: 3px solid var(--panel-lo); }
+.o-head { display: flex; align-items: center; gap: 10px; }
+.o-head .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.o-head b { font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+.face { flex: none; width: 52px; height: 52px; image-rendering: pixelated; }
+.town .t-card .face { width: 44px; height: 44px; }
+.needs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.needs li { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.needs li > span:nth-child(2) { flex: 1; min-width: 0; }
+.needs .num { flex: none; display: flex; align-items: center; gap: 4px; }
+.needs .ok { color: var(--ok); }
+.needs i { flex: none; width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; }
+.needs .tick { border: 2px solid currentColor; border-radius: 5px; display: grid; place-items: center; }
+.needs .ico { width: 16px; height: 16px; }
+.o-done { margin: 0; color: var(--ok); font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+#lu-face .face { width: 88px; height: 88px; }
+/* Чертежи и Город */
+.plans { display: grid; gap: 8px; }
+.plan { display: flex; align-items: center; gap: 12px; background: var(--slot); padding: 8px 10px 8px 8px; border-radius: var(--radius); }
+[data-skin="toy"] .plan { border: 3px solid var(--panel-lo); }
+.plan .t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.plan .t b { font: var(--w-strong) var(--fs-strong)/1.35 var(--display); overflow-wrap: anywhere; }
+.plan .mini { flex: none; width: 96px; }
+.plan.locked .mini { opacity: .45; }
+.plan .mark { max-width: 80px; text-align: right; }
+.mini { display: block; }
+@media (max-width: 350px) { .plan { gap: 8px; } .plan .mini { width: 72px; } .plan.own .g-ico { margin: 0; width: 32px; } .plan .go { min-width: 0; } [data-skin="toy"] .tools #undo, [data-skin="toy"] .tools #turn { font-size: 11px; } .step .mini { width: 84px; } }
+#screen, #screen .plans { grid-template-columns: minmax(0, 1fr); }
+#city-save { margin-top: 12px; }
+.town { position: relative; height: min(60vh, 560px); min-height: 340px; overflow: hidden; border-radius: var(--radius); background: #a9dcf7; margin-bottom: 10px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.town.off { height: auto; min-height: 0; background: var(--slot); padding: 14px; }
+.town.off > :not(.t-wait) { display: none; }
+[data-skin="blocks"] .town { box-shadow: 0 0 0 3px var(--panel-lo); }
+[data-skin="toy"] .town { border: 3px solid var(--panel-lo); }
+.town [hidden] { display: none !important; }
+.town canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.town canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.town .ico { width: 24px; height: 24px; }
+.t-wait { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; padding: 20px; color: #14213d; }
+.town.off .t-wait { position: static; color: var(--ink); }
+.t-chips { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.t-chips::-webkit-scrollbar { display: none; }
+.t-chip, .t-btn, .t-tag, .t-say, .t-card { background: var(--panel); color: var(--ink); border: 2px solid var(--panel-lo); border-radius: calc(var(--radius) / 1.4); }
+.t-chip { flex: none; min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 7px; font: var(--w-body) var(--fs-dim)/1 var(--font); cursor: pointer; }
+.t-chip.on { background: var(--accent); color: var(--accent-ink); }
+.t-chip i, .t-tag i { flex: none; width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.t-pad { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 6px; }
+.t-btn { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-content: center; cursor: pointer; }
+.t-chip:focus-visible, .t-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.t-btn:active, .t-chip:active { transform: scale(.94); }
+.t-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.t-tag { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto auto; align-items: center; gap: 1px 7px; padding: 5px 10px; white-space: nowrap; max-width: 60%; font: var(--w-body) var(--fs-dim)/1.15 var(--font); }
+.t-tag b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; }
+.t-tag .num { grid-column: 2; color: var(--ink-dim); font-size: .88em; }
+.t-say { position: absolute; left: 0; top: 0; pointer-events: none; padding: 7px 11px; max-width: 72%; font: var(--w-body) var(--fs-dim)/1.2 var(--font); width: max-content; }
+.t-card { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 10px; }
+.t-card .row { align-items: flex-start; margin: 0; }
+.t-card .t { min-width: 0; display: grid; gap: 3px; }
+.t-card .t b { font: var(--w-strong) var(--fs-strong)/1.35 var(--display); }
+.t-card span:empty { display: none; }
+.t-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.t-acts .skin-btn { flex: 1 1 130px; min-height: 44px; }
+#map-next, #map-help { margin: 0 0 6px; }
+.plans details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.plans details .plan { margin-top: 8px; }
+.city { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.city:empty { display: none; }
+.lot { display: grid; justify-items: center; gap: 4px; padding: 8px; border: 0; background: var(--slot); color: var(--ink); font: var(--w-body) var(--fs-dim)/1.2 var(--font); border-radius: var(--radius); cursor: pointer; }
+[data-skin="toy"] .lot { border: 3px solid var(--panel-lo); }
+.lot:active { transform: translateY(2px); }
+.lot:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#city-empty { margin-bottom: 12px; }
+#city-save[disabled], .ex-card .skin-btn[disabled] { opacity: .6; cursor: default; }
+.f { display: grid; gap: 8px; }
+.f-in { width: 100%; height: 48px; padding: 0 12px; border: 3px solid var(--panel-lo); border-radius: calc(var(--radius) / 1.5); background: var(--slot); color: var(--ink); font: var(--w-body) max(16px, var(--fs-body))/1 var(--font); -webkit-appearance: none; appearance: none; }
+.friends { display: grid; gap: 10px; margin-top: 10px; }
+.friend { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; background: var(--slot); border-radius: var(--radius); }
+.friend b { min-width: 0; overflow-wrap: anywhere; }
+.friend span { text-align: right; }
+.friends .wide { width: 100%; }
+#friends-panel.none, #team-panel.none { display: none; }
+.team { display: grid; gap: 10px; }
+.mate { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 6px 10px; width: 100%; padding: 10px 12px; border: 0; background: var(--slot); color: var(--ink); font: var(--w-body) var(--fs-body, 16px)/1.3 var(--font); text-align: left; border-radius: var(--radius); }
+.mate.me { box-shadow: inset 4px 0 0 var(--accent); }
+.mate svg { width: 40px; height: 40px; }
+.mate .t { display: grid; gap: 2px; min-width: 0; }
+.mate .t b { overflow-wrap: anywhere; }
+.mate .bar { grid-column: 1 / -1; }
+.team .num { white-space: nowrap; }
+.bar.thin, [data-skin="toy"] .bar.thin { height: 10px; }
+.mate .look { display: block; text-decoration: underline; text-underline-offset: 4px; font-size: var(--fs-dim); }
+.mate .won { font-size: var(--fs-dim); }
+button.mate { cursor: pointer; }
+button.mate:active { transform: translateY(2px); }
+button.mate:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.cheers { display: grid; gap: 8px; }
+.ex-over:has(.world) { overflow-y: auto; }
+.f-in::placeholder { color: var(--ink-dim); opacity: 1; }
+.f-in:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.picks .skin-btn { padding: 4px; height: auto; min-height: 48px; line-height: 1.2; border-radius: calc(var(--radius) / 1.5); }
+.picks.tall .skin-btn { display: grid; gap: 2px; justify-items: center; }
+.picks .skin-btn.on { background: var(--accent); color: var(--accent-ink); }
+.when, .when-part { display: grid; gap: 8px; }
+.when [hidden] { display: none; }
+.when-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.when-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.when-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.when-names { text-align: center; }
+.when-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; }
+.when-head b::first-letter { text-transform: uppercase; }
+.when button { min-width: 0; min-height: 44px; }
+.when button:disabled { opacity: .35; cursor: default; }
+.when button.now { text-decoration: underline; text-underline-offset: 4px; }
+.when .skin-btn { height: auto; padding: 4px 2px; line-height: 1.2; border-radius: calc(var(--radius) / 1.5); }
+.when .skin-btn.on { background: var(--accent); color: var(--accent-ink); }
+.sandbox { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+[data-skin="toy"] .sandbox .dim { color: #fff; }
+</style>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-block" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24"><path d="M3 20h18M5 20v-9l4-3 4 3v9M13 20V5h6v15M16 9v.01M16 13v.01M9 20v-4"/></symbol>
+  <symbol id="i-tl" viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 111 7"/></symbol>
+  <symbol id="i-tr" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.5 10a7.5 7.5 0 10-1 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 20h8"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10.5a5 5 0 01-10 0c0-2 1-3.2 2-4.2.4 1.6 1 2.4 2 2.7-.5-3 .2-6.2 1-9z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/></symbol>
+  <symbol id="i-chest" viewBox="0 0 24 24"><path d="M4 10V8a3 3 0 013-3h10a3 3 0 013 3v2M4 10h16v9H4zM12 12v3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></symbol>
+  <symbol id="face-blocks" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#e2b07a"/><rect width="8" height="3" fill="#f2c230"/><rect y="2" width="8" height="1" fill="#b98a12"/><rect x="3" y="0" width="2" height="2" fill="#fff7c2"/><rect x="2" y="4" width="1" height="1" fill="#1f2a1c"/><rect x="5" y="4" width="1" height="1" fill="#1f2a1c"/><rect x="1" y="5" width="1" height="1" fill="#e58f7a"/><rect x="6" y="5" width="1" height="1" fill="#e58f7a"/><rect x="2" y="6" width="4" height="1" fill="#8a3b2a"/></symbol>
+  <symbol id="face-toy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd02b" stroke="#14213d" stroke-width="2"/><circle cx="8.5" cy="10" r="1.7" fill="#14213d"/><circle cx="15.5" cy="10" r="1.7" fill="#14213d"/><path d="M7.5 14q4.5 5 9 0" fill="none" stroke="#14213d" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<main id="app">
+  <div id="loading">
+    <div class="skeleton"></div><div class="skeleton" style="margin-top:12px;height:120px"></div><div class="skeleton" style="margin-top:12px;height:160px"></div>
+  </div>
+
+  <section id="problem" class="panel notice" hidden>
+    <h1 id="problem-title"></h1>
+    <p id="problem-text"></p>
+    <button class="go" id="retry" type="button"></button>
+  </section>
+
+  <div id="admin" hidden></div>
+
+  <div id="screen" hidden style="display:grid;gap:var(--gap)">
+    <div class="sandbox" id="sandbox" hidden><span class="dim" id="sandbox-text"></span><button class="skin-btn" id="sandbox-out" type="button"></button></div>
+    <header class="top">
+      <button class="avatar" id="level-box" type="button"><svg class="face" aria-hidden="true"><use id="face-use" href="#face-blocks"/></svg><b class="chip num" id="level"></b></button>
+      <div class="who"><h1 id="name"></h1><p class="dim" id="streak"></p>
+        <div class="lvl"><div class="bar"><i id="xp-bar"></i></div><span class="dim num" id="xp-text"></span></div></div>
+    </header>
+
+    <section class="panel start" data-tab="tasks" id="start">
+      <svg class="ico" aria-hidden="true"><use href="#i-block"/></svg>
+      <div class="t"><b id="start-title"></b><span class="dim" id="start-text"></span></div>
+      <button class="go" id="start-go" type="button"></button>
+    </section>
+
+    <section class="panel" data-tab="tasks">
+      <h2 id="today-title"></h2>
+      <div class="tasks" id="tasks"></div>
+      <p class="dim" id="day-hint" style="margin-top:10px"></p>
+    </section>
+
+    <section class="panel" data-tab="tasks">
+      <h2 id="chest-title"></h2>
+      <div class="chest-row">
+        <div class="chest" id="chest"><div class="lid"></div><div class="lock"></div><div class="box"></div></div>
+        <div class="info">
+          <div class="row"><b id="week-state"></b><span class="dim num" id="week-text"></span></div>
+          <div class="bar gold"><i id="week-bar"></i></div>
+        </div>
+      </div>
+      <p class="prize dim" id="prize"></p>
+    </section>
+
+    <section class="panel" data-tab="tasks" id="team-panel">
+      <h2 id="team-title"></h2>
+      <div class="team" id="team"></div>
+    </section>
+
+    <section class="panel" data-tab="build" id="build-panel">
+      <div class="row"><h2 id="build-title" style="margin:0"></h2><span class="dim num" id="build-text"></span></div>
+      <div class="goal" id="goal" hidden></div>
+      <div class="step" id="step" role="status" hidden></div>
+      <canvas class="world" id="world"></canvas>
+      <div class="tools" id="tools">
+        <button class="skin-btn" id="mode-add" type="button"></button>
+        <button class="skin-btn" id="mode-del" type="button"></button>
+        <button class="skin-btn" id="undo" type="button"></button>
+        <button class="skin-btn" id="turn" type="button"></button>
+      </div>
+      <div class="palette" id="palette"></div>
+      <button class="skin-btn wide" id="city-save" type="button" hidden></button>
+      <p class="dim" id="build-next"></p>
+    </section>
+
+    <section class="panel" data-tab="build" id="plans-panel">
+      <div class="row"><h2 id="plans-title" style="margin:0"></h2><span class="dim num" id="plans-text"></span></div>
+      <div class="plans" id="plans"></div>
+    </section>
+
+    <section class="panel" data-tab="city" id="map-panel">
+      <div class="row"><h2 id="map-title" style="margin:0"></h2><span class="dim num" id="map-text"></span></div>
+      <div class="town" id="town"></div>
+      <p id="map-next"></p>
+      <p class="dim" id="map-help"></p>
+    </section>
+
+    <section class="panel" data-tab="city" id="city-panel">
+      <div class="row"><h2 id="city-title" style="margin:0"></h2><span class="dim num" id="city-text"></span></div>
+      <p class="dim" id="city-empty"></p>
+      <div class="city" id="city"></div>
+    </section>
+
+    <section class="panel" data-tab="trophies" id="friends-panel">
+      <div class="row"><h2 id="friends-title" style="margin:0"></h2><span class="dim num" id="friends-text"></span></div>
+      <div class="friends" id="friends"></div>
+    </section>
+
+    <section class="panel" data-tab="trophies">
+      <div class="row"><h2 id="tr-title" style="margin:0"></h2><span class="dim num" id="tr-text"></span></div>
+      <div class="trophies" id="trophies"></div>
+    </section>
+
+    <section class="panel" data-tab="trophies">
+      <h2 id="look-title"></h2>
+      <div class="look"><button class="skin-btn" id="skin" type="button"></button><button class="skin-btn" id="lang" type="button"></button></div>
+    </section>
+
+    <p class="demo" id="demo" hidden></p>
+  </div>
+</main>
+<nav class="tabs four" id="tabs" hidden>
+  <button type="button" data-go="tasks"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><b></b></button>
+  <button type="button" data-go="build"><svg class="ico" aria-hidden="true"><use href="#i-block"/></svg><b></b><i class="dot" id="build-dot" hidden></i></button>
+  <button type="button" data-go="city"><svg class="ico" aria-hidden="true"><use href="#i-city"/></svg><b></b></button>
+  <button type="button" data-go="trophies"><svg class="ico" aria-hidden="true"><use href="#i-cup"/></svg><b></b></button>
+</nav>
+<nav class="tabs four" id="admin-tabs" hidden></nav>
+<div class="overlay" id="levelup" role="dialog" aria-modal="true" aria-labelledby="lu-title" hidden>
+  <div class="card">
+    <h2 id="lu-title" style="margin:0"></h2>
+    <div id="lu-face" hidden></div>
+    <div class="big num" id="lu-level"></div>
+    <div class="gift" id="lu-gift"><span class="sw b" id="lu-sw"></span><b id="lu-text"></b></div>
+    <button class="go" id="lu-ok" type="button"></button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="hints.js"></script>
+<script src="exercises.js"></script>
+<script src="timer.js"></script>
+<script src="days.js"></script>
+<script src="admin.js"></script>
+<script src="demo-plans.js"></script>
+<script src="city.js"></script>
+<script src="orders.js"></script>
+<script src="goal.js"></script>
+<script src="friends.js"></script>
+<script src="model.js"></script>
+<script src="town.js"></script>
+<script>
+const API = "https://hfkfaryebmglqidogpql.supabase.co/functions/v1/bot";
+const tg = window.Telegram && window.Telegram.WebApp;
+const DEMO = new URLSearchParams(location.search).has("demo");
+const $ = (id) => document.getElementById(id);
+
+// Два языка: русский и английский. Слова зависят ещё и от скина, механика одна.
+const pluralRu = (n, f) => { const a = n % 10, b = n % 100; return f[a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2]; };
+const pluralEn = (n, f) => f[n === 1 ? 0 : 1];
+const L = {
+  ru: {
+    plural: pluralRu, of: " из ", levelUnit: "ур.", level: "Уровень", progress: "Прогресс", today: "Сегодня",
+    skins: {
+      blocks: { name: "Пещера", chest: "Сундук недели", build: "Стройка", mats: ["Земля", "Трава", "Камень", "Доски", "Кирпич", "Стекло", "Золото", "Кристалл"] },
+      toy: { name: "Парк", chest: "Приз недели", build: "Конструктор", mats: ["Красный", "Зелёный", "Жёлтый", "Синий", "Оранжевый", "Фиолетовый", "Белый", "Розовый"] },
+    },
+    streak: (n) => "Серия: " + n + " " + pluralRu(n, ["день", "дня", "дней"]) + " подряд", streakNone: "Серия начнётся с первого задания",
+    look: "Вид и язык", skinSwap: "Сменить вид", xpText: (n) => "До нового уровня: " + n + " ★", half: "Ещё можно, за половину звёзд",
+    firstWeek: "Первая неделя короткая: цель меньше, пропуски не считаются", firstTitle: "Построй первое здание", firstText: (n) => n + " " + pluralRu(n, ["блок", "блока", "блоков"]) + " в подарок", firstMore: "Достройка ждёт", placeTitle: (n) => "Есть " + n + " " + pluralRu(n, ["блок", "блока", "блоков"]), build: "Строить",
+    noTasks: "Сегодня заданий нет. Отдыхай!", done: "Сделано", missed: "Пропуск", go: "Сделал", undo: "Отменить", waits: "Ждёт", opens: "Откроется в ",
+    goldOpen: "Золотой открыт!", open: "Открыт!", more: (n) => "Ещё " + n + " ★", inside: "Внутри: ", noPrize: "Награду назначает родитель",
+    left: (n) => "Есть " + n + " " + pluralRu(n, ["блок", "блока", "блоков"]), modeAdd: "Строить", modeDel: "Ломать", undoBlock: "Отменить последний блок", back: "Назад", turn: "Повернуть", spin: "Крутить", budget: (n) => "Блоков: " + n,
+    noBlocks: "Блоки кончились. Сделай задание — получишь ещё!", viewOnly: "Здесь строит ребёнок. Блоки он получает за задания.", lockedAt: (n) => "Откроется на уровне " + n,
+    tabs: { tasks: "Задания", build: "Стройка", city: "Город", trophies: "Трофеи" }, trophies: "Трофеи", dayHint: "Сделай всю базу за день — ещё +5", dayDone: "Вся база сделана! Бонус получен",
+    ranks: ["Новичок", "Ученик", "Строитель", "Мастер", "Силач", "Чемпион", "Легенда"],
+    badges: { first: ["Первый шаг", "Сделай первое задание"], ten: ["Десятка", "Сделай 10 заданий"], fifty: ["Полсотни", "Сделай 50 заданий"], streak3: ["Разогрев", "3 дня подряд без пропусков"], streak7: ["Железная неделя", "7 дней подряд без пропусков"], lvl3: ["Уровень 3", "Дойди до 3 уровня"], lvl5: ["Уровень 5", "Дойди до 5 уровня"], chest: ["Кладоискатель", "Открой сундук недели"], perfect: ["Идеальный день", "Сделай всю базу за день"], builder: ["Строитель", "Поставь 30 блоков"], plan: ["Архитектор", "Собери постройку по чертежу"], city: ["Градостроитель", "Поставь 3 дома в Город"] },
+    trophyGot: "Новый трофей: ", streakDays: (n) => "серия " + n + " дн.", placed: (n) => "Поставлено блоков: " + n,
+    levelUp: "Новый уровень!", newBlock: "Новый блок: ", cool: "Круто!", saveFail: "Не сохранилось", saveLater: "Нет связи. Блоки сохраню, когда она появится", staleTitle: "Игра открыта слишком давно", staleText: "Закрой её и открой заново кнопкой «Игра» в чате.", retry: "Ещё раз", error: "Ошибка", offline: "Нет связи", offlineText: "Проверь интернет и попробуй ещё раз.",
+    unknown: "Бот тебя не знает", unknownText: "Попроси родителя прислать ссылку-приглашение.",
+    outside: "Открой через бота", outsideText: "Это приложение работает внутри Telegram: нажми кнопку «Игра» в чате с ботом.",
+    demo: "Пример: данные не настоящие", sec: " сек", pointsWord: "Баллы", setGo: (n) => "Подход " + n, switchTo: "Switch to English",
+  },
+  en: {
+    plural: pluralEn, of: " of ", levelUnit: "lvl", level: "Level", progress: "Progress", today: "Today",
+    skins: {
+      blocks: { name: "Cave", chest: "Weekly chest", build: "Build site", mats: ["Dirt", "Grass", "Stone", "Planks", "Brick", "Glass", "Gold", "Crystal"] },
+      toy: { name: "Park", chest: "Weekly prize", build: "Brick box", mats: ["Red", "Green", "Yellow", "Blue", "Orange", "Purple", "White", "Pink"] },
+    },
+    streak: (n) => "Streak: " + n + " " + pluralEn(n, ["day", "days"]) + " in a row", streakNone: "Your streak starts with the first task",
+    look: "Look and language", skinSwap: "Change the look", xpText: (n) => n + " ★ to the next level", half: "Still counts, for half the stars",
+    firstWeek: "Short first week: smaller goal, misses don't count", firstTitle: "Build your first building", firstText: (n) => n + " " + pluralEn(n, ["block", "blocks"]) + " as a gift", firstMore: "Your build is waiting", placeTitle: (n) => n + " " + pluralEn(n, ["block", "blocks"]) + " to place", build: "Build",
+    noTasks: "No tasks today. Take a rest!", done: "Done", missed: "Missed", go: "Done!", undo: "Undo", waits: "Waiting", opens: "Opens at ",
+    goldOpen: "Golden chest open!", open: "Open!", more: (n) => n + " ★ to go", inside: "Inside: ", noPrize: "Your parent picks the reward",
+    left: (n) => n + " " + pluralEn(n, ["block", "blocks"]), modeAdd: "Build", modeDel: "Break", undoBlock: "Undo the last block", back: "Undo", turn: "Turn the site", spin: "Turn", budget: (n) => "Blocks: " + n,
+    noBlocks: "Out of blocks. Do a task to get more!", viewOnly: "Your kid builds here. Blocks come from done tasks.", lockedAt: (n) => "Unlocks at level " + n,
+    tabs: { tasks: "Tasks", build: "Build", city: "City", trophies: "Trophies" }, trophies: "Trophies", dayHint: "Do all core tasks today for +5 more", dayDone: "All core tasks done! Bonus earned",
+    ranks: ["Rookie", "Apprentice", "Builder", "Master", "Strongman", "Champion", "Legend"],
+    badges: { first: ["First step", "Do your first task"], ten: ["Ten", "Do 10 tasks"], fifty: ["Fifty", "Do 50 tasks"], streak3: ["Warm-up", "3 days in a row with no misses"], streak7: ["Iron week", "7 days in a row with no misses"], lvl3: ["Level 3", "Reach level 3"], lvl5: ["Level 5", "Reach level 5"], chest: ["Treasure hunter", "Open the weekly chest"], perfect: ["Perfect day", "Do all core tasks in a day"], builder: ["Builder", "Place 30 blocks"], plan: ["Architect", "Complete a blueprint"], city: ["City founder", "Put 3 houses in the City"] },
+    trophyGot: "New trophy: ", streakDays: (n) => n + "-day streak", placed: (n) => "Blocks placed: " + n,
+    levelUp: "Level up!", newBlock: "New block: ", cool: "Cool!", saveFail: "Not saved", saveLater: "No connection. I'll save your blocks when it's back", staleTitle: "The game has been open too long", staleText: "Close it and open it again with the “Игра” (Game) button in the chat.", retry: "Try again", error: "Error", offline: "No connection", offlineText: "Check the internet and try again.",
+    unknown: "The bot doesn't know you", unknownText: "Ask your parent for an invite link.",
+    outside: "Open it from the bot", outsideText: "This app works inside Telegram: tap the “Game” button in the chat with the bot.",
+    demo: "Sample: this is not real data", sec: " sec", pointsWord: "Points", setGo: (n) => "Set " + n, switchTo: "Переключить на русский",
+  },
+};
+// До ответа сервера язык берём из Telegram или браузера, потом — из профиля.
+let lang = /^ru/i.test((window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user && Telegram.WebApp.initDataUnsafe.user.language_code) || navigator.language || "") ? "ru" : "en";
+const tr = () => L[lang];
+const GROUND = { blocks: "#29241f", toy: "#2b8ef0" };
+let state = null;
+let grid = null, dirty = false, sel = "0", saveTimer = 0, prevLevel = null, prevBadges = null, tab = "tasks", ang = Math.PI / 4, drag = null, mode = "add", hits = [];
+// Трофей: значок и число в уголке (или одно число).
+const BADGES = [["first", "check"], ["ten", "", "10"], ["fifty", "", "50"], ["streak3", "flame", "3"], ["streak7", "flame", "7"], ["lvl3", "star", "3"], ["lvl5", "star", "5"], ["chest", "chest"], ["perfect", "sun"], ["builder", "block"], ["plan", "block", "1"], ["city", "block", "3"]];
+const SVG = "http://www.w3.org/2000/svg";
+function ico(name, cls) {
+  const svg = document.createElementNS(SVG, "svg"), use = document.createElementNS(SVG, "use");
+  svg.setAttribute("class", "ico" + (cls ? " " + cls : "")); svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#i-" + name); svg.appendChild(use);
+  return svg;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+// Вибрация — только вместе с видимым откликом. tick — смена выбора, light/medium — нажатие, success/error — итог.
+function haptic(kind) {
+  const h = tg && tg.HapticFeedback;
+  if (!h) return;
+  if (kind === "tick") h.selectionChanged();
+  else if (kind === "success" || kind === "error") h.notificationOccurred(kind);
+  else h.impactOccurred(kind);
+}
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Перезапускает короткую анимацию, заданную классом.
+function kick(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); node.addEventListener("animationend", () => node.classList.remove(cls), { once: true }); }
+// Число дощёлкивает до нового значения.
+function countTo(node, to, text) {
+  const from = node.dataset.v === undefined ? to : Number(node.dataset.v);
+  node.dataset.v = to;
+  cancelAnimationFrame(node.raf);
+  if (from === to || calm()) { node.textContent = text(to); return; }
+  const t0 = performance.now();
+  const step = (now) => { const k = Math.min(1, (now - t0) / 600); node.textContent = text(Math.round(from + (to - from) * (1 - (1 - k) ** 3))); if (k < 1) node.raf = requestAnimationFrame(step); };
+  node.raf = requestAnimationFrame(step);
+}
+
+// Песочница: детский экран для родителя, все изменения живут в памяти страницы.
+let sandbox = false;
+function resetView() { Town.reset(); Goal.reset(); clearTimeout(saveTimer); dirty = false; prevLevel = prevBadges = null; grid = null; justDone = ""; delete $("xp-text").dataset.v; delete $("week-text").dataset.v; tab = "tasks"; mode = "add"; sel = "0"; scrollTo(0, 0); }
+function startSandbox(d) {
+  resetView(); sandbox = true; setsDone = {}; demoData.d = d;
+  if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(leaveSandbox); }
+  load();
+}
+function leaveSandbox() {
+  Exercises.close(); Timer.close(); Timer.stopRest();
+  resetView(); sandbox = false; setsDone = readSets(); demoData.d = null; $("levelup").hidden = true;
+  if (tg && tg.BackButton) { tg.BackButton.offClick(leaveSandbox); tg.BackButton.hide(); }
+  load();
+}
+
+// Сколько подходов уже сделано сегодня: помнит телефон, на сервер уходит только готовое задание.
+const groupOf = (kind) => (kind === "parent" || kind === "own" ? kind : "base");
+const today = () => new Date().toLocaleDateString("en-CA");
+function readSets() { try { const v = JSON.parse(localStorage.getItem("sets") || "{}"); return v.day === today() ? v.map : {}; } catch (e) { return {}; } }
+function saveSets() { if (!sandbox) try { localStorage.setItem("sets", JSON.stringify({ day: today(), map: setsDone })); } catch (e) {} }
+let setsDone = readSets(), justDone = "", newPip = "";
+
+// Пример родительского экрана: ?demo=admin.
+function demoParent(body) {
+  const d = demoParent.d || (demoParent.d = {
+    role: "parent", test: false, name: "Папа", lang, skin: "blocks", level: { level: 2, xp: 90, cur: 40, need: 100 },
+    week: { total: 60, goal: 100, reward: "Поход в кино", bonus: "Плюс час игры", missed: 1 }, streak: 4, badges: [],
+    build: { size: 8, height: 6, budget: 45, unlock: [1, 1, 2, 3, 5, 7, 9, 11], plan: null, planDone: false, plans: DEMO_PLANS, city: demoCity([["house", "24433", 8], ["well", "2433"]]), cityMin: 15, planEnough: 0.4, grid: "0123".padEnd(384, ".") },
+    today: [{ id: 1, slot: 0, title: "Приседания", sets: 2, reps: 10, unit: "reps", time: "07:30", points: 5, status: "done" }, { id: 1, slot: 1, title: "Приседания", sets: 2, reps: 10, unit: "reps", time: "19:00", points: 5, status: "none" }, { id: 2, slot: 0, title: "Убрать комнату", sets: null, reps: null, unit: "reps", time: "18:30", points: 10, status: "missed" }],
+    admin: {
+      kids: [{ id: 1, name: "Саша", main: true, on: true }, { id: 4, name: "Аня", main: false, on: false }], kidsFull: false, child: { connected: true, name: "Саша" }, friend: false, parentsMax: 4, parents: [{ id: "1", name: "Папа", me: true, main: true }, { id: "2", name: "Мама", me: false, main: false }], team: true, friends: [{ id: 2, name: "Макс", waiting: false }, { id: 3, name: "Лея", waiting: true }], settings: { goal: 100, reward: "Поход в кино", bonus: "Плюс час игры", childName: "Саша", max: 215 },
+      tasks: [{ id: 1, title: "Приседания", exercise: "squat", video: "", time: "07:30", time2: "19:00", days: [1, 2, 3, 4, 5], points: 10, kind: "move", sets: 2, reps: 10, unit: "reps", all: true, active: true }, { id: 3, title: "Конструктор", kind: "own", time: "17:00", time2: null, days: [6, 7], points: 5, sets: null, reps: null, unit: "reps", active: true }, { id: 2, title: "Убрать комнату", kind: "tidy", time: "18:30", time2: null, days: [1, 2, 3, 4, 5, 6, 7], points: 10, sets: null, reps: null, unit: "reps", active: true }],
+      days: [[5, 2, 0], [6, 1, 0], [7, 0, 0], [1, 3, 0], [2, 2, 1], [3, 3, 0], [4, 1, 1]].map(([dow, done, missed]) => ({ dow, done, missed })),
+    },
+  });
+  const a = d.admin, t = body.task;
+  d.message = d.invite = undefined;
+  d.map = body.action === "map" ? demoMap({ ...d, name: a.child.name, team: { members: [{ id: 2, name: "Макс", level: 4 }, { id: 1, me: true }] } }) : undefined;
+  // Второй ребёнок примера: общие задания те же, остальное своё.
+  const rest = d.rest || (d.rest = { 4: { child: { connected: true, name: "Аня" }, settings: { goal: 80, reward: "Новая книга", bonus: "", childName: "Аня", max: 140 }, tasks: [{ ...a.tasks[0] }, { id: 5, title: "Почитать", kind: "parent", time: "19:30", time2: null, days: [1, 2, 3, 4, 5, 6, 7], points: 5, sets: null, reps: null, unit: "reps", active: true }], today: [{ ...d.today[0], status: "none" }, { id: 5, slot: 0, title: "Почитать", sets: null, reps: null, unit: "reps", time: "19:30", points: 5, status: "none" }], week: { ...d.week, total: 35, goal: 80, reward: "Новая книга", bonus: "", missed: 0 } } });
+  const others = Object.values(rest);
+  if (body.action === "admin_child") {
+    rest[a.kids.find((x) => x.on).id] = { child: a.child, settings: a.settings, tasks: a.tasks, today: d.today, week: d.week };
+    const n = rest[body.id]; delete rest[body.id];
+    Object.assign(a, { child: n.child, settings: n.settings, tasks: n.tasks }); d.today = n.today; d.week = n.week;
+    a.kids.forEach((x) => { x.on = x.id === body.id; });
+  }
+  if (body.action === "admin_child_drop") {
+    if (a.kids.find((x) => x.id === body.id).on) demoParent({ action: "admin_child", id: 1 });
+    delete rest[body.id]; a.kids = a.kids.filter((x) => x.id !== body.id);
+  }
+  if (body.action === "lang") d.lang = body.lang;
+  if (body.action === "admin_task") { const id = t.id || Date.now(); for (const list of [a.tasks, ...(t.all ? others.map((o) => o.tasks) : [])]) { const k = list.find((x) => x.id === id); if (k) Object.assign(k, t); else list.push({ ...t, id, active: true }); } d.message = "OK"; }
+  if (body.action === "admin_toggle") { const k = a.tasks.find((x) => x.id === body.id); k.active = !k.active; }
+  if (body.action === "admin_delete" || body.action === "admin_purge") { if (a.tasks.find((k) => k.id === body.id).all) for (const o of others) { o.tasks = o.tasks.filter((k) => k.id !== body.id); o.today = o.today.filter((k) => k.id !== body.id); } a.tasks = a.tasks.filter((k) => k.id !== body.id); d.today = d.today.filter((k) => k.id !== body.id); }
+  if (body.action === "admin_unmark") d.today.find((k) => k.id === body.id && k.slot === body.slot).status = "none";
+  if (body.action === "admin_friend_ok") a.friends.find((f) => f.id === body.id).waiting = false;
+  if (body.action === "admin_friend_drop") a.friends = a.friends.filter((f) => f.id !== body.id);
+  if (body.action === "admin_adjust") { d.week.total = Math.max(0, d.week.total + body.points); d.message = "OK"; }
+  if (body.action === "admin_copy") d.test = body.on;
+  if (body.action === "admin_parent_drop") a.parents = a.parents.filter((p) => p.id !== body.id);
+  if (body.action === "admin_invite" || body.action === "admin_child_invite" || body.action === "admin_parent_invite") d.invite = "https://t.me/example_bot?start=123";
+  if (body.action === "admin_settings") a.settings = { ...a.settings, ...Object.fromEntries(["goal", "reward", "bonus", "childName"].filter((k) => k in body).map((k) => [k, body[k]])) };
+  return Promise.resolve(JSON.parse(JSON.stringify(d)));
+}
+
+// Постройка для примера: чертёж из разных блоков, каждый skip-й пропущен.
+function demoBuild(key, mats, skip = 0) { const g = Array(384).fill("."); DEMO_PLANS.find((p) => p.key === key).cells.forEach((i, n) => { if (!skip || (n * 7 + 3) % skip) g[i] = mats[Math.min(mats.length - 1, i >> 6)]; }); return g.join(""); }
+const demoCity = (list) => list.map(([key, mats, skip], lot) => ({ id: 100 + lot, plan: key, grid: demoBuild(key, mats, skip), lot }));
+function demoMap(d) {
+  const other = { 2: [["house", "24473", 0], ["gate", "2244", 9], ["ship", "3377", 0], ["well", "2003"], ["tower", "224467", 0], ["bridge", "233"], ["pyramid", "667"], ["castle", "222244", 11]], 4: [["house", "0776", 6], ["well", "7117", 5], ["pyramid", "551"]] };
+  const me = { id: 1, name: d.name, me: true, level: d.level.level, grid: d.build.grid, city: d.build.city };
+  return d.team ? d.team.members.map((m) => (m.me ? me : { id: m.id, name: m.name, me: false, level: m.level, grid: ".".repeat(384), city: demoCity(other[m.id] || []) })) : [me];
+}
+
+function demoData(body) {
+  const d = demoData.d || (demoData.d = {
+    role: "child", name: "Саша", lang, skin: new URLSearchParams(location.search).get("demo") === "toy" ? "toy" : "blocks",
+    level: { level: 3, xp: 210, cur: 90, need: 120 },
+    week: { total: 60, goal: 100, reward: "Поход в кино", bonus: "Плюс час игры", missed: 1 },
+    streak: 4, badges: ["first", "streak3", "lvl3"],
+    build: { size: 8, height: 6, budget: 90, unlock: [1, 1, 2, 3, 5, 7, 9, 11], plan: null, planDone: false, plans: DEMO_PLANS.map((p) => ({ ...p, done: ["well", "house"].includes(p.key) })), city: demoCity([["well", "2433"], ["house", "24433", 8]]), cityMin: 15, planEnough: 0.4, grid: (() => {
+      // Домик для примера: пол и крыша из досок, стены из кирпича, дверь.
+      const g = Array(384).fill("."), put = (x, y, z, m) => { g[y * 64 + z * 8 + x] = m; };
+      for (let x = 2; x < 6; x++) for (let z = 2; z < 6; z++) {
+        put(x, 0, z, "3"); put(x, 3, z, "3");
+        if (x === 2 || x === 5 || z === 2 || z === 5) { put(x, 1, z, "4"); put(x, 2, z, "4"); }
+      }
+      put(3, 1, 5, "."); put(0, 0, 7, "1"); put(1, 0, 7, "1");
+      return g.join("");
+    })() },
+    today: [
+      { id: 1, slot: 0, title: "Эспандер", kind: "move", exercise: "grip", sets: 2, reps: 15, unit: "reps", time: "08:00", points: 10, status: "done" },
+      { id: 1, slot: 1, title: "Приседания", kind: "parent", exercise: "squat", video: "https://www.youtube.com/watch?v=demo", sets: 2, reps: 15, unit: "reps", time: "18:00", points: 10, status: "pending" },
+      { id: 5, slot: 0, title: "Планка", kind: "parent", exercise: "plank", sets: 2, reps: 20, unit: "sec", time: "17:30", points: 10, status: "none" },
+      { id: 3, slot: 0, title: "Убрать комнату", kind: "tidy", time: "20:30", points: 10, status: "none", opens: "19:30", wait: 600 },
+      { id: 4, slot: 0, title: "Почитать", kind: "own", time: "17:00", points: 5, status: "none" },
+    ],
+    soon: [{ id: 9, title: "Помыть велосипед", kind: "parent", time: "11:00", date: Days.add(today(), 3) }],
+    stars: { base: { got: 10, max: 30 }, parent: { got: 0, max: 30 }, own: { got: 0, max: 15 } },
+    team: { marks: 24, possible: 54, goal: 33, blocks: 10, cheers: { wow: 2, idea: 1 }, members: [
+      { id: 2, name: "Макс", skin: "toy", level: 4, streak: 5, marks: 12, possible: 21, title: "most", cheered: false },
+      { id: 1, name: "Саша", skin: "blocks", me: true, level: 3, streak: 4, marks: 10, possible: 21, title: "growth" },
+      { id: 4, name: "Александра-Виктория", skin: "toy", level: 1, streak: 0, marks: 2, possible: 12, title: null, cheered: false }] },
+    ...(new URLSearchParams(location.search).get("demo") === "friend" ? { friend: true, week: { total: 60, goal: 150, reward: "", bonus: "", missed: 1 } } : { friends: [{ name: "Макс", waiting: false }, { name: "Лея", waiting: true }] }),
+  });
+  if (body.action === "skin") d.skin = body.skin;
+  if (body.action === "lang") d.lang = body.lang;
+  const b = d.build, count = (g) => g.replace(/\./g, "").length;
+  d.built = d.invite = d.visit = undefined;
+  if (body.action === "visit") d.visit = { id: body.id, name: d.team.members.find((m) => m.id === body.id).name, grid: body.id === 2 ? DEMO_PLANS[2].cells.reduce((g, i) => { g[i] = i < 128 ? "4" : "3"; return g; }, Array(384).fill(".")).join("") : ".".repeat(384), city: body.id === 2 ? [{ plan: "well", grid: DEMO_PLANS[0].cells.reduce((g, i) => { g[i] = "1"; return g; }, Array(384).fill(".")).join("") }] : [] };
+  if (body.action === "cheer") d.team.members.find((m) => m.id === body.id).cheered = true;
+  if (body.action === "friend_invite" || body.action === "parent_invite") d.invite = "https://t.me/example_bot?start=123";
+  if (body.action === "base_time") d.today.find((x) => x.id === body.id).time = body.time;
+  if (body.action === "build") {
+    b.grid = body.grid;
+    const p = b.plans.find((x) => x.key === b.plan);
+    b.planDone = !!p && City.progress(p, b.grid).ready;
+    if (b.planDone && !p.done) { p.done = true; d.built = p.key; }
+  }
+  if (body.action === "plan") {
+    if (b.planDone && body.key) return Promise.reject(new Error(tr().error));
+    if (!b.planDone) b.plan = body.key;
+    const p = b.plans.find((x) => x.key === b.plan);
+    b.planDone = !!p && City.progress(p, b.grid).ready;
+    if (b.planDone && !p.done) { p.done = true; d.built = p.key; }
+  }
+  d.moved = undefined;
+  if (body.action === "order_take") b.order = b.offers.find((x) => x.who === body.who);
+  if (body.action === "order_drop") b.order = null;
+  if (body.action === "city_save") {
+    const o = Orders.ready(b.order, b.grid) ? b.order : null;
+    if (o) { d.moved = { who: o.who, gift: 5 }; b.budget += 5; b.order = null; }
+    const p = b.plans.find((x) => x.key === b.plan), key = p && b.planDone ? p.key : null;
+    if (key && !p.done) { p.done = true; d.built = key; }
+    let lot = 0; while (b.city.some((c) => c.lot === lot)) lot++;
+    b.city.push({ id: Date.now(), grid: b.grid, plan: key, lot, who: o && o.who }); b.budget -= count(b.grid); b.grid = ".".repeat(384); b.plan = null; b.planDone = false;
+  }
+  b.offers = b.order || !b.city.length ? [] : Orders.demo(b.city.filter((c) => c.who).length);
+  d.map = body.action === "map" ? demoMap(d) : undefined;
+  if (body.action === "city_back") { const c = b.city.find((x) => x.id === body.id); b.city = b.city.filter((x) => x !== c); b.grid = c.grid; b.budget += count(c.grid); b.plan = c.plan; const p = b.plans.find((x) => x.key === c.plan); b.planDone = !!p && City.progress(p, b.grid).ready; }
+  if (body.action === "own_task" && !(body.dates.includes(today()) || body.days.includes(new Date().getDay() || 7))) d.soon.push({ id: Date.now(), title: body.title, kind: "own", time: body.time, date: body.dates[0] || [1, 2, 3, 4, 5, 6, 7].map((n) => Days.add(today(), n)).find((x) => body.days.includes(new Date(x + "T00:00:00Z").getUTCDay() || 7)) });
+  else if (body.action === "own_task") d.today.push({ id: Date.now(), slot: 0, title: body.title, kind: "own", time: body.time, points: body.points, status: "none" });
+  if (body.action === "own_delete") d.soon = d.soon.filter((x) => x.id !== body.id), d.today = d.today.filter((x) => x.id !== body.id);
+  if (body.action === "done") {
+    const t = d.today.find((x) => x.id === body.taskId && x.slot === body.slot);
+    if (t && t.status !== "done") { t.status = "done"; t.undo = 600; b.budget += t.points / 5; d.stars[groupOf(t.kind)].got += t.points; if (!sandbox && !d.badges.includes("ten")) d.badges.push("ten"); d.week.total += t.points; d.level.cur += t.points; d.message = "+" + t.points + " ⭐ · +" + t.points / 5 + " 🧱";
+      if (d.level.cur >= d.level.need) { d.level.cur -= d.level.need; d.level.level++; d.level.need += 40; } }
+  } else if (body.action === "undo") {
+    const t = d.today.find((x) => x.id === body.taskId && x.slot === body.slot);
+    t.status = "pending"; t.undo = 0; b.budget -= t.points / 5; d.stars[groupOf(t.kind)].got -= t.points; d.week.total -= t.points; d.level.cur -= t.points;
+    if (d.level.cur < 0) { d.level.need -= 40; d.level.cur += d.level.need; d.level.level--; }
+    d.message = tr().undo + " ✓";
+  } else d.message = undefined;
+  return Promise.resolve(JSON.parse(JSON.stringify(d)));
+}
+
+// Пример на английском: имена и задания тоже переводим. В песочнице данные семьи настоящие, их не трогаем.
+const DEMO_EN = { "Саша": "Alex", "Аня": "Anna", "Макс": "Max", "Лея": "Leah", "Александра-Виктория": "Alexandra-Victoria", "Папа": "Dad", "Мама": "Mom", "Эспандер": "Hand gripper", "Приседания": "Squats", "Планка": "Plank", "Убрать комнату": "Tidy my room", "Почитать": "Read a book", "Конструктор": "Building set", "Помыть велосипед": "Wash the bike", "Поход в кино": "Movie night", "Плюс час игры": "An extra hour of games", "Новая книга": "A new book" };
+const demoLang = (d) => (d.lang === "en" ? JSON.parse(JSON.stringify(d), (k, v) => (typeof v === "string" && DEMO_EN[v]) || v) : d);
+
+async function call(body) {
+  if (sandbox) return demoData(body);
+  if (DEMO) return demoLang(await (new URLSearchParams(location.search).get("demo") === "admin" ? demoParent(body) : demoData(body)));
+  // Зависший запрос обрываем сами, иначе кнопка так и останется с «…».
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+  const res = await fetch(API, {
+    method: "POST", signal: stop.signal, keepalive: document.hidden,
+    headers: { "content-type": "application/json", "x-tg-init-data": tg.initData },
+    body: JSON.stringify(body),
+  }).finally(() => clearTimeout(timer));
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(json.error || tr().error), { status: res.status });
+  return json;
+}
+
+function problem(title, text, canRetry) {
+  $("loading").hidden = true; $("screen").hidden = true; $("tabs").hidden = true; $("problem").hidden = false;
+  $("problem-title").textContent = title; $("problem-text").textContent = text; $("retry").hidden = !canRetry; $("retry").textContent = tr().retry;
+}
+
+function applySkin(skin) {
+  document.documentElement.dataset.skin = skin;
+  if (tg && tg.setHeaderColor) { try { tg.setHeaderColor(GROUND[skin]); tg.setBackgroundColor(GROUND[skin]); } catch (e) {} }
+}
+
+function render() {
+  const s = state;
+  if (L[s.lang]) lang = s.lang;
+  if (s.role === "parent") return Admin.render();
+  Admin.hide();
+  $("sandbox").hidden = !sandbox;
+  if (sandbox) { $("sandbox-text").textContent = Admin.words().sandbox; $("sandbox-out").textContent = Admin.words().leave; }
+  const t = tr(), w = t.skins[s.skin] || t.skins.blocks;
+  document.documentElement.lang = lang;
+  $("level-box").setAttribute("aria-label", t.level + " " + s.level.level);
+  $("face-use").setAttribute("href", "#face-" + (s.skin === "toy" ? "toy" : "blocks"));
+  $("tabs").hidden = false;
+  document.querySelectorAll("#tabs button").forEach((b) => { b.querySelector("b").textContent = t.tabs[b.dataset.go]; });
+  showTab(tab);
+  $("today-title").textContent = t.today;
+  $("demo").textContent = t.demo;
+  $("look-title").textContent = t.look; $("lang").textContent = t.switchTo;
+  $("lang").setAttribute("aria-label", t.switchTo);
+  applySkin(s.skin);
+  $("loading").hidden = true; $("problem").hidden = true; $("screen").hidden = false;
+  $("demo").hidden = !DEMO || sandbox;
+  $("level").textContent = s.level.level;
+  $("name").textContent = s.role === "child" ? s.name : t.progress;
+  const rank = t.ranks[Math.min(s.level.level, t.ranks.length) - 1];
+  $("streak").replaceChildren(rank);
+  if (s.streak > 0) {
+    const days = el("span", "", String(s.streak));
+    days.setAttribute("aria-label", t.streakDays(s.streak));
+    $("streak").append(" · ", ico("flame", "streak-ico"), days);
+  }
+  $("skin").textContent = t.skinSwap;
+
+  // На новом уровне полоса начинается заново — число тоже.
+  if (prevLevel !== null && prevLevel !== s.level.level) $("xp-text").dataset.v = 0;
+  countTo($("xp-text"), s.level.cur, (v) => v + "/" + s.level.need + " ★");
+  $("xp-bar").style.width = Math.min(100, (s.level.cur / s.level.need) * 100) + "%";
+
+  if (!dirty) { if (grid !== s.build.grid) past = []; grid = s.build.grid; }
+  // Первое, что видит новичок: блоки уже есть, можно строить.
+  const spare = Math.max(0, s.build.budget - (dirty && grid ? grid : s.build.grid).replace(/\./g, "").length), first = !s.build.city.length && !s.build.plans.some((p) => p.done);
+  const wish = first ? null : Orders.next(spare);
+  $("start").classList.toggle("off", s.role !== "child" || (!first && !spare && !wish));
+  $("start-title").textContent = first ? t.firstTitle : wish ? wish.title : t.placeTitle(spare);
+  $("start-text").textContent = !first ? (wish ? wish.text : "") : s.build.plan || /[^.]/.test(s.build.grid) ? t.firstMore : t.firstText(spare);
+  $("start-go").textContent = (wish && wish.go) || t.build;
+  $("start-go").onclick = async () => {
+    if (first && !s.build.plan && !usedBlocks()) { $("start-go").disabled = true; const r = await load({ action: "plan", key: "well" }); $("start-go").disabled = false; if (!r) return; }
+    showTab("build"); scrollTo(0, 0);
+  };
+
+  const tasks = $("tasks");
+  tasks.replaceChildren();
+  if (!s.today.length) tasks.appendChild(el("p", "empty", t.noTasks));
+  const cw = City.w();
+  for (const g of ["base", "parent", "own"]) {
+   const list = s.today.filter((k) => groupOf(k.kind) === g);
+   if (!list.length && g !== "own") continue;
+   const head = el("div", "grp"), got = el("span", "dim num", cw.stars(s.stars[g].got, s.stars[g].max) + " ★");
+   got.setAttribute("aria-label", cw.starsAria(s.stars[g].got, s.stars[g].max));
+   head.append(el("b", "", cw.groups[g]), got); tasks.appendChild(head);
+   for (const k of list) {
+    const key = k.id + "-" + k.slot, open = k.status !== "done" && k.status !== "missed", made = Math.min(setsDone[key] || 0, k.sets || 0);
+    const row = el("div", "task" + (k.status === "done" ? " done" : "") + (key === justDone ? " just" : ""));
+    const text = el("div", "t");
+    text.appendChild(el("b", "", k.title));
+    text.appendChild(el("span", "dim num", k.time + (k.sets ? " · " + k.sets + " × " + k.reps + (k.unit === "sec" ? t.sec : "") : "") + " · +" + k.points + " ★"));
+    if (k.late && open) text.appendChild(el("span", "dim late", t.half));
+    if (open && k.sets > 1) {
+      const pips = el("div", "pips");
+      pips.setAttribute("role", "img"); pips.setAttribute("aria-label", made + t.of + k.sets);
+      for (let i = 0; i < k.sets; i++) pips.append(el("i", (i < made ? "on" : "") + (i === made - 1 && key === newPip ? " new" : "")));
+      text.appendChild(pips);
+      const chip = Timer.restChip(k);
+      if (chip) text.appendChild(chip);
+    }
+    if (Exercises.has(k)) {
+      const how = el("button", "how", Exercises.words().how);
+      how.type = "button"; how.prepend(ico("play"));
+      how.setAttribute("aria-label", Exercises.words().how + ": " + k.title);
+      how.onclick = () => Exercises.open(k, k.sets ? k.sets + " × " + k.reps + (k.unit === "sec" ? t.sec : "") : "");
+      text.appendChild(how);
+    }
+    row.appendChild(text);
+    if (k.status === "done") row.appendChild(el("span", "mark ok", t.done));
+    else if (k.status === "missed") row.appendChild(el("span", "mark miss", t.missed));
+    else if (s.role === "child" && k.openAt > Date.now()) row.appendChild(el("span", "mark dim opens", t.opens + k.opens));
+    else if (s.role === "child") {
+      // Подходы отмечаются по одному той же кнопкой, последний закрывает задание.
+      // Упражнение на секунды ведёт таймер; когда все подходы пройдены, остаётся «Сделал».
+      const timed = k.sets && k.unit === "sec" && made < k.sets, last = !timed && (!k.sets || made >= k.sets - 1);
+      const b = el("button", "go", timed ? Timer.words().start : last ? t.go : t.setGo(made + 1));
+      b.type = "button"; b.dataset.key = key;
+      b.onclick = () => {
+        if (timed) return Timer.open(k);
+        if (last) { Timer.stopRest(); return done(k, b); }
+        setsDone[key] = made + 1; saveSets();
+        confetti(b, 6); haptic("medium"); Timer.startRest(k);
+        newPip = key; render(); newPip = "";
+      };
+      row.appendChild(b);
+    } else row.appendChild(el("span", "mark dim", t.waits));
+    if (s.role === "child" && k.status === "done" && k.undoAt > Date.now()) {
+      const back = el("button", "how", t.undo);
+      back.type = "button"; back.setAttribute("aria-label", t.undo + ": " + k.title);
+      back.onclick = async () => { back.disabled = true; const r = await load({ action: "undo", taskId: k.id, slot: k.slot }); if (r) { if (r.message) toast(r.message); haptic("light"); } else back.disabled = false; };
+      text.appendChild(back);
+    }
+    if (g === "own") text.appendChild(City.removeLink(k));
+    if (g === "base" && s.friend) text.appendChild(Friends.timeLink(k));
+    tasks.appendChild(row);
+   }
+  }
+  const add = el("button", "skin-btn wide", cw.add);
+  add.type = "button"; add.onclick = City.ownForm;
+  tasks.appendChild(add);
+  if (s.soon && s.soon.length) {
+    const head = el("div", "grp");
+    head.append(el("b", "", cw.soon)); tasks.appendChild(head);
+    for (const k of s.soon) {
+      const row = el("div", "task"), text = el("div", "t");
+      text.append(el("b", "", k.title), el("span", "dim num", Days.near(k.date) + " · " + k.time));
+      if (k.kind === "own") text.append(City.removeLink(k));
+      row.append(text); tasks.appendChild(row);
+    }
+  }
+  justDone = "";
+  // Задание откроется само, даже если приложение не закрывали.
+  clearTimeout(openTimer);
+  const next = Math.min(...s.today.flatMap((k) => [k.openAt || 0, k.undoAt || 0]).filter((x) => x > Date.now()));
+  if (next < Infinity) openTimer = setTimeout(render, next - Date.now() + 500);
+
+  const base = s.today.filter((k) => groupOf(k.kind) === "base");
+  $("day-hint").hidden = base.length < 2 || base.some((k) => k.status === "missed");
+  $("day-hint").textContent = base.every((k) => k.status === "done") ? t.dayDone : t.dayHint;
+
+  const reached = s.week.total >= s.week.goal, golden = reached && s.week.missed === 0;
+  $("chest-title").textContent = w.chest;
+  $("chest").className = "chest" + (reached ? " open" : "") + (s.week.missed === 0 ? " gold" : "");
+  $("week-state").textContent = golden ? t.goldOpen : reached ? t.open : t.more(s.week.goal - s.week.total);
+  const weekBefore = $("week-text").dataset.v;
+  countTo($("week-text"), s.week.total, (v) => v + t.of + s.week.goal);
+  if (weekBefore !== undefined && Number(weekBefore) < s.week.total) setTimeout(() => kick($("chest"), "hit"), 500);
+  $("week-bar").style.width = Math.min(100, s.week.goal ? (s.week.total / s.week.goal) * 100 : 100) + "%";
+  const prize = [s.week.reward, s.week.missed === 0 ? s.week.bonus : ""].filter(Boolean).join(" + ");
+  $("prize").textContent = (prize ? t.inside + prize : s.friend ? Friends.w().prize : t.noPrize) + (s.week.first ? ". " + t.firstWeek : "");
+
+  $("build-title").textContent = w.build;
+  renderBuild();
+  City.render();
+
+  renderTrophies();
+  Friends.render();
+  Hints.render();
+
+  if (prevLevel !== null && s.level.level > prevLevel) levelUp(s.level.level);
+  prevLevel = s.level.level;
+}
+
+// to — что показать на карте Города: { lot, fresh } или { id } игрока.
+function showTab(name, to) {
+  const fresh = name !== tab;
+  if (name !== tab && state) {
+    haptic("tick");
+    document.querySelectorAll('[data-tab="' + name + '"]').forEach((e, i) => { e.style.setProperty("--i", i); kick(e, "enter"); });
+  }
+  tab = name;
+  document.querySelectorAll("[data-tab]").forEach((e) => { e.hidden = e.dataset.tab !== name; });
+  if (name === "build" && state) drawWorld();
+  if (name === "city" && state) fresh || to ? Town.open(to) : Town.sync();
+  document.querySelectorAll("#tabs button").forEach((b) => { b.classList.toggle("on", b.dataset.go === name); if (b.dataset.go === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+}
+$("tabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { showTab(b.dataset.go); scrollTo(0, 0); } };
+
+// Рисует трофеи и возвращает название только что полученного, если такой есть.
+function renderTrophies() {
+  const t = tr(), got = state.badges || [], box = $("trophies");
+  box.replaceChildren();
+  for (const [id, icon, num] of BADGES) {
+    const has = got.includes(id), row = el("div", "tr" + (has ? " got" : "")), text = el("div", "t");
+    const ic = el("div", "ic", icon ? "" : num);
+    if (icon) { ic.appendChild(ico(icon)); if (num) ic.appendChild(el("i", "", num)); }
+    row.appendChild(ic);
+    text.appendChild(el("b", "", t.badges[id][0]));
+    text.appendChild(el("span", "dim", t.badges[id][1]));
+    row.appendChild(text);
+    if (has) { const ok = el("span", "ok"); ok.appendChild(ico("check")); row.appendChild(ok); }
+    box.appendChild(row);
+  }
+  $("tr-title").textContent = t.trophies;
+  $("tr-text").textContent = got.length + t.of + BADGES.length;
+  const fresh = prevBadges ? got.find((b) => !prevBadges.includes(b)) : null;
+  prevBadges = got;
+  if (fresh) setTimeout(() => toast(t.trophyGot + t.badges[fresh][0]), 1900);
+}
+
+const usedBlocks = () => grid.replace(/\./g, "").length;
+
+function renderBuild() {
+  const s = state, t = tr(), w = t.skins[s.skin] || t.skins.blocks, child = s.role === "child";
+  const pal = $("palette");
+  $("tools").hidden = false;
+  $("mode-add").hidden = $("mode-del").hidden = $("undo").hidden = !child;
+  $("mode-add").textContent = t.modeAdd; $("mode-del").textContent = t.modeDel; $("undo").replaceChildren(el("span", "", "↶"), t.back); $("undo").setAttribute("aria-label", t.undoBlock); $("turn").replaceChildren(el("span", "", "↻"), t.spin); $("turn").setAttribute("aria-label", t.turn);
+  $("mode-add").classList.toggle("on", mode === "add"); $("mode-del").classList.toggle("on", mode === "del");
+  $("mode-add").setAttribute("aria-pressed", mode === "add"); $("mode-del").setAttribute("aria-pressed", mode === "del");
+  Goal.render();
+  drawWorld();
+  pal.replaceChildren();
+  pal.hidden = !child;
+  if (s.build.unlock[sel] > s.level.level) sel = "0";
+  const swatch = (m, lv, name) => {
+    const locked = lv > s.level.level;
+    const b = el("button", "sw b m" + m + (locked ? " lock" : m === sel ? " sel" : ""), locked ? t.levelUnit + " " + lv : "");
+    b.type = "button";
+    b.setAttribute("aria-label", name + (locked ? ". " + t.lockedAt(lv) : ""));
+    if (!locked) b.setAttribute("aria-pressed", m === sel);
+    b.onclick = () => { if (locked) toast(t.lockedAt(lv)); else { sel = m; mode = "add"; renderBuild(); } };
+    pal.appendChild(b);
+    return b;
+  };
+  // Из закрытых показываем только ближайший.
+  const soon = Math.min(...s.build.unlock.filter((lv) => lv > s.level.level));
+  s.build.unlock.forEach((lv, m) => { if (lv <= s.level.level || lv === soon) swatch(String(m), lv, w.mats[m]); });
+  // Особые блоки — за собранные чертежи.
+  for (const p of s.build.plans) if (p.done) { const m = City.decorOf(p.key); swatch(m, 0, City.w().decor[m]).style.background = City.swatch(m); }
+  buildCounter();
+}
+
+function buildCounter() {
+  const s = state, t = tr(), child = s.role === "child";
+  const left = Math.max(0, s.build.budget - usedBlocks());
+  $("build-text").textContent = child ? t.left(left) : t.budget(left);
+  $("build-dot").hidden = !child || left === 0;
+  $("world").setAttribute("role", "img");
+  $("world").setAttribute("aria-label", t.placed(usedBlocks()));
+  Goal.line();
+  $("undo").disabled = !past.length;
+}
+
+// ---------- Объёмное поле ----------
+// Цвета материалов: верх и (если отличается) бока.
+const MATS = {
+  blocks: [["#9a6a45"], ["#6dbb3f", "#9a6a45"], ["#9c9c9c"], ["#c9a155"], ["#b8452f"], ["#a9dcf2"], ["#f2c230"], ["#6fe0d6"]],
+  toy: [["#ff4757"], ["#25c160"], ["#ffd02b"], ["#2b8ef0"], ["#ff8a2b"], ["#9b5de5"], ["#f4f7fb"], ["#ff7ab8"]],
+};
+const shade = (hex, f) => "rgb(" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).join(",") + ")";
+const inField = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < state.build.size && z < state.build.size && y < state.build.height;
+const colorOf = (m) => (City.COLORS[m] ? [City.COLORS[m]] : MATS[state.skin === "toy" ? "toy" : "blocks"][m]);
+
+// Рисунок на грани. Координаты — в единичном квадрате грани, холст уже повёрнут под неё.
+function texture(c, m, top, toy) {
+  if (City.COLORS[m]) return City.decorate(c, m);
+  const d = (x, y, w, h) => { c.fillStyle = "rgba(0,0,0,.2)"; c.fillRect(x, y, w, h); };
+  const l = (x, y, w, h) => { c.fillStyle = "rgba(255,255,255,.28)"; c.fillRect(x, y, w, h); };
+  if (toy) {
+    // Кубик конструктора: шип сверху, блик по верхнему краю сбоку.
+    if (top) { c.beginPath(); c.arc(0.5, 0.5, 0.27, 0, 7); c.fillStyle = "rgba(255,255,255,.3)"; c.fill(); c.lineWidth = 0.05; c.strokeStyle = "rgba(20,33,61,.55)"; c.stroke(); }
+    else l(0, 0, 1, 0.14);
+    return;
+  }
+  if (m === "0") { d(0.15, 0.2, 0.14, 0.14); d(0.6, 0.12, 0.14, 0.14); d(0.4, 0.55, 0.14, 0.14); d(0.75, 0.7, 0.14, 0.14); l(0.2, 0.75, 0.12, 0.12); }
+  else if (m === "1" && top) { l(0.15, 0.2, 0.12, 0.12); l(0.6, 0.55, 0.12, 0.12); d(0.7, 0.15, 0.12, 0.12); d(0.3, 0.7, 0.12, 0.12); }
+  else if (m === "1") {
+    c.fillStyle = "#6dbb3f"; c.fillRect(0, 0, 1, 0.24); c.fillRect(0.1, 0.24, 0.15, 0.1); c.fillRect(0.5, 0.24, 0.2, 0.1); c.fillRect(0.82, 0.24, 0.1, 0.1);
+    d(0.3, 0.6, 0.14, 0.14); d(0.7, 0.75, 0.14, 0.14);
+  }
+  else if (m === "2") { d(0.1, 0.3, 0.35, 0.07); d(0.38, 0.3, 0.07, 0.25); d(0.55, 0.65, 0.35, 0.07); l(0.6, 0.15, 0.2, 0.07); }
+  else if (m === "3") { d(0, 0.24, 1, 0.05); d(0, 0.49, 1, 0.05); d(0, 0.74, 1, 0.05); d(0.3, 0, 0.05, 0.24); d(0.7, 0.29, 0.05, 0.2); d(0.2, 0.54, 0.05, 0.2); d(0.6, 0.79, 0.05, 0.21); }
+  else if (m === "4") {
+    c.fillStyle = "rgba(255,235,210,.6)";
+    c.fillRect(0, 0.3, 1, 0.06); c.fillRect(0, 0.63, 1, 0.06);
+    c.fillRect(0.5, 0, 0.06, 0.3); c.fillRect(0.22, 0.36, 0.06, 0.27); c.fillRect(0.75, 0.36, 0.06, 0.27); c.fillRect(0.5, 0.69, 0.06, 0.31);
+  }
+  else if (m === "5") { l(0, 0, 1, 0.08); l(0, 0, 0.08, 1); l(0.2, 0.3, 0.08, 0.08); l(0.28, 0.22, 0.08, 0.08); l(0.36, 0.14, 0.08, 0.08); d(0.92, 0, 0.08, 1); d(0, 0.92, 1, 0.08); }
+  else if (m === "6") { l(0.15, 0.15, 0.2, 0.2); l(0.6, 0.5, 0.16, 0.16); d(0.25, 0.65, 0.14, 0.14); d(0.7, 0.15, 0.12, 0.12); }
+  else if (m === "7") { l(0.1, 0.4, 0.1, 0.1); l(0.2, 0.3, 0.1, 0.1); l(0.3, 0.2, 0.1, 0.1); l(0.4, 0.1, 0.1, 0.1); l(0.55, 0.75, 0.1, 0.1); l(0.65, 0.65, 0.1, 0.1); l(0.75, 0.55, 0.1, 0.1); d(0.45, 0.45, 0.12, 0.12); }
+}
+
+// Вид сверху под углом; поле вращается вокруг вертикальной оси на угол ang.
+// o: width — ширина, если холст ещё не на странице; h — сколько этажей показывать; main — рабочий участок: ловит нажатия и подсвечивает чертёж.
+// Над постройкой всегда видно место ещё под один этаж, лишнего неба нет.
+function drawWorld() {
+  if (!grid) return;
+  const p = City.active(), top = (cells) => cells.reduce((a, i) => Math.max(a, (i >> 6) + 1), 0), built = grid.search(/[^.]\.*$/);
+  const o = Orders.order(), want = o ? Math.max(0, ...o.needs.filter((n) => n.t === "floors").map((n) => n.n)) + 1 : 0;
+  paint($("world"), grid, ang, { main: true, h: Math.min(state.build.height, Math.max(4, want, (built >> 6) + 2, p ? top(p.cells) : 0)) });
+}
+function paint(cv, grid, ang, o) {
+  const n = state.build.size, h = o.h || state.build.height, W = o.width || cv.clientWidth, ghost = o.main ? City.ghost(grid) : null, fall = o.main ? falling : null;
+  if (!W) return;
+  const cellAt = (x, y, z) => (inField(x, y, z) ? grid[y * n * n + z * n + x] : ".");
+  const sc = W / (n * Math.SQRT2), hh = sc * 0.7, pad = 6, Ht = Math.round(h * hh + W / 2 + pad * 2), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Ht * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Ht * dpr); }
+  if (o.width) cv.style.width = W + "px";
+  cv.style.height = Ht + "px";
+  const c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, Ht);
+  const toy = state.skin === "toy", cos = Math.cos(ang), sin = Math.sin(ang);
+  const P = (x, z, y) => { const dx = x - n / 2, dz = z - n / 2; return [W / 2 + (dx * cos - dz * sin) * sc, pad + h * hh + W / 4 + (dx * sin + dz * cos) * sc * 0.5 - y * hh]; };
+  c.lineJoin = "round";
+  const faces = [];
+  if (o.main) hits = faces;
+  // Грань — параллелограмм: p0 и p1 сверху, p2 и p3 снизу.
+  const face = (pts, fill, hit, place, m, top, ghost) => {
+    const path = () => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
+    path(); c.fillStyle = fill; c.fill();
+    if (m) {
+      c.save();
+      c.transform(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[3][0] - pts[0][0], pts[3][1] - pts[0][1], pts[0][0], pts[0][1]);
+      texture(c, m, top, toy);
+      c.restore();
+      path();
+    }
+    c.lineWidth = toy ? 1.5 : 1; c.strokeStyle = toy ? "#14213d" : "rgba(0,0,0,.5)"; c.stroke();
+    faces.push({ pts, hit, place: place && inField(place[0], place[1], place[2]) ? place : null, ghost });
+  };
+  // Земля.
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+    const even = (x + z) % 2 === 0;
+    face([P(x, z, 0), P(x + 1, z, 0), P(x + 1, z + 1, 0), P(x, z + 1, 0)], toy ? (even ? "#8fd39a" : "#7cc788") : (even ? "#4d6b3a" : "#445f33"), null, [x, 0, z]);
+  }
+  // Блоки: от дальних к ближним по каждой оси, снизу вверх. Видны верх и две боковые грани, обращённые к зрителю.
+  const sx = sin >= 0 ? 1 : -1, sz = cos >= 0 ? 1 : -1;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = sx > 0 ? i : n - 1 - i, z = sz > 0 ? j : n - 1 - j;
+    for (let level = 0; level < h; level++) {
+      const m = cellAt(x, level, z);
+      const cell = level * n * n + z * n + x;
+      if (m === "." && ghost && ghost.left.has(cell)) {
+        // Клетка чертежа: куда блок уже встанет — подсвечена, остальное — контуром. Грани между соседними клетками не рисуем.
+        const now = mode === "add" && ghost.now.has(cell), same = now ? ghost.now : ghost.left, fx = sx > 0 ? x + 1 : x, fz = sz > 0 ? z + 1 : z, y = level;
+        const sides = [[P(fx, z, y + 1), P(fx, z + 1, y + 1), P(fx, z + 1, y), P(fx, z, y)], [P(x, fz, y + 1), P(x + 1, fz, y + 1), P(x + 1, fz, y), P(x, fz, y)], [P(x, z, y + 1), P(x + 1, z, y + 1), P(x + 1, z + 1, y + 1), P(x, z + 1, y + 1)]];
+        const next = [[x + sx, level, z], [x, level, z + sz], [x, level + 1, z]];
+        for (const [i, pts] of sides.entries()) {
+          const [a, b, d] = next[i];
+          if (inField(a, b, d) && (grid[b * n * n + d * n + a] !== "." || same.has(b * n * n + d * n + a))) continue;
+          if (now) { face(pts, ghost.ready ? "rgba(255,208,43,.14)" : "rgba(255,208,43,.42)", null, [x, level, z], null, false, true); continue; }
+          // Касание по контуру над голой землёй — это тоже чертёж: блок встанет в его ближайшую свободную клетку этого столбца.
+          if (mode === "add") faces.push({ pts, soft: [x, z] });
+          c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
+          c.setLineDash([3, 4]); c.lineWidth = 1; c.strokeStyle = toy ? "rgba(20,33,61,.45)" : "rgba(255,255,255,.4)"; c.stroke(); c.setLineDash([]);
+        }
+      }
+      if (m === ".") continue;
+      // Только что поставленный блок ещё падает на своё место.
+      const y = level + (fall && fall.x === x && fall.y === level && fall.z === z ? fall.up : 0);
+      const topC = colorOf(m)[0], side = colorOf(m)[1] || topC, hit = [x, level, z];
+      c.globalAlpha = !toy && m === "5" ? 0.72 : 1;
+      if (cellAt(x + sx, level, z) === ".") {
+        const fx = sx > 0 ? x + 1 : x;
+        face([P(fx, z, y + 1), P(fx, z + 1, y + 1), P(fx, z + 1, y), P(fx, z, y)], shade(side, 0.72 + 0.14 * sx * cos), hit, [x + sx, level, z], m, false);
+      }
+      if (cellAt(x, level, z + sz) === ".") {
+        const fz = sz > 0 ? z + 1 : z;
+        face([P(x, fz, y + 1), P(x + 1, fz, y + 1), P(x + 1, fz, y), P(x, fz, y)], shade(side, 0.72 - 0.14 * sz * sin), hit, [x, level, z + sz], m, false);
+      }
+      if (cellAt(x, level + 1, z) === ".") face([P(x, z, y + 1), P(x + 1, z, y + 1), P(x + 1, z + 1, y + 1), P(x, z + 1, y + 1)], topC, hit, [x, level + 1, z], m, true);
+      c.globalAlpha = 1;
+    }
+  }
+}
+
+let falling = null, past = [];
+// Один кадровый цикл на падение блока и вращение; когда всё замерло, он останавливается.
+function animate(step) {
+  cancelAnimationFrame(animate.raf);
+  if (calm()) { step(1e6); drawWorld(); return; }
+  const t0 = performance.now();
+  const loop = (now) => { const more = step(now - t0); drawWorld(); if (more) animate.raf = requestAnimationFrame(loop); };
+  animate.raf = requestAnimationFrame(loop);
+}
+function dropBlock(x, y, z) {
+  falling = { x, y, z, up: 1.6 };
+  animate((ms) => {
+    const k = Math.min(1, ms / 260), k2 = k < 0.7 ? 1 - (k / 0.7) ** 2 : 0.12 * Math.sin(((k - 0.7) / 0.3) * Math.PI);
+    if (k >= 1) { falling = null; return false; }
+    falling.up = 1.6 * k2;
+    return true;
+  });
+}
+// После взмаха поле докручивается и плавно останавливается.
+function coast(v) {
+  const a0 = ang;
+  animate((ms) => { ang = a0 + v * 260 * (1 - Math.exp(-ms / 260)); return ms < 1300; });
+}
+function turnBy(delta) {
+  const a0 = ang;
+  animate((ms) => { const k = Math.min(1, ms / 320); ang = a0 + delta * (1 - (1 - k) ** 3); return k < 1; });
+}
+
+function inside(pts, px, py) {
+  let ok = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i], b = pts[j];
+    if (a[1] > py !== b[1] > py && px < ((b[0] - a[0]) * (py - a[1])) / (b[1] - a[1]) + a[0]) ok = !ok;
+  }
+  return ok;
+}
+
+// Нижняя клетка чертежа в столбце, куда блок уже может встать.
+function planCell([x, z]) {
+  const g = City.ghost(grid), n = state.build.size;
+  for (let y = 0; g && y < state.build.height; y++) if (g.now.has(y * n * n + z * n + x)) return [x, y, z];
+  return null;
+}
+
+function tapWorld(e) {
+  if (!state || state.role !== "child") return;
+  const r = $("world").getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  let f = null;
+  let soft = null;
+  for (let i = hits.length - 1; i >= 0 && !f; i--) if (inside(hits[i].pts, px, py)) { if (hits[i].soft) soft = soft || hits[i].soft; else f = hits[i]; }
+  let target = f && (mode === "del" ? f.hit : f.place);
+  if (soft && !(f && (f.hit || f.ghost))) target = planCell(soft);
+  if (!target) return;
+  if (mode === "add" && usedBlocks() >= state.build.budget) { haptic("error"); return toast(tr().noBlocks); }
+  falling = null;
+  const n = state.build.size, i = target[1] * n * n + target[2] * n + target[0], broken = grid[i];
+  past.push(grid); if (past.length > 50) past.shift();
+  grid = grid.slice(0, i) + (mode === "del" ? "." : sel) + grid.slice(i + 1);
+  dirty = true;
+  if (mode === "del") { burst(e.clientX, e.clientY, 10, [colorOf(broken)[0]], 34); drawWorld(); haptic("medium"); }
+  else { dropBlock(target[0], target[1], target[2]); haptic("light"); }
+  buildCounter();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveBuild, 700);
+}
+// Короткое касание ставит или ломает блок, движение вбок вращает поле.
+$("world").onpointerdown = (e) => { cancelAnimationFrame(animate.raf); if (falling) { falling = null; drawWorld(); } drag = { x: e.clientX, y: e.clientY, a: ang, mode: "", v: 0, t: e.timeStamp }; };
+$("world").onpointermove = (e) => {
+  if (!drag || drag.mode === "scroll") return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  // Куда пошёл палец, решаем один раз: вбок — вращаем, вверх-вниз — это прокрутка страницы, поле не трогаем.
+  if (!drag.mode && Math.hypot(dx, dy) > 10) {
+    drag.mode = Math.abs(dx) > Math.abs(dy) * 1.5 ? "turn" : "scroll";
+    if (drag.mode === "turn") { drag.x = e.clientX; try { $("world").setPointerCapture(e.pointerId); } catch (err) {} }
+    return;
+  }
+  if (drag.mode === "turn") {
+    const next = drag.a - (e.clientX - drag.x) * 0.012, dt = Math.max(1, e.timeStamp - drag.t);
+    drag.v = 0.6 * ((next - ang) / dt) + 0.4 * drag.v; drag.t = e.timeStamp;
+    ang = next; drawWorld();
+  }
+};
+$("world").onpointerup = (e) => { const d = drag; drag = null; if (d && !d.mode) tapWorld(e); else if (d && d.mode === "turn" && e.timeStamp - d.t < 80) coast(Math.max(-0.012, Math.min(0.012, d.v))); };
+$("world").onpointercancel = () => { drag = null; };
+$("mode-add").onclick = () => { mode = "add"; renderBuild(); };
+$("mode-del").onclick = () => { mode = "del"; renderBuild(); };
+$("undo").onclick = () => {
+  if (!past.length) return;
+  grid = past.pop(); dirty = true; falling = null;
+  haptic("light"); drawWorld(); buildCounter();
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveBuild, 700);
+};
+$("turn").onclick = () => { haptic("light"); turnBy(Math.PI / 2); };
+addEventListener("resize", () => { if (state && tab === "build") drawWorld(); });
+
+let saving = false, offlineTold = false;
+async function saveBuild() {
+  const sent = grid;
+  saving = true;
+  try {
+    const r = await call({ action: "build", grid: sent }), was = state.build.planDone;
+    state.build = r.build;
+    if (was !== r.build.planDone) renderBuild();
+    state.badges = r.badges;
+    renderTrophies();
+    if (grid === sent) dirty = false;
+    offlineTold = false;
+    if (r.built) {
+      renderBuild();
+      City.party(r.built);
+    }
+  } catch (e) {
+    if (!e.status || e.status >= 500) {
+      // Нет связи: блоки остаются на экране, сохраним, когда она появится.
+      if (!offlineTold) toast(tr().saveLater);
+      offlineTold = true;
+      clearTimeout(saveTimer); saveTimer = setTimeout(saveBuild, 5000);
+      return;
+    }
+    // Сервер не принял — показываем то, что реально сохранено.
+    dirty = false;
+    toast(tr().saveFail);
+    load();
+  } finally { saving = false; }
+}
+
+function levelUp(level) {
+  const t = tr(), w = t.skins[state.skin] || t.skins.blocks, m = state.build.unlock.lastIndexOf(level), p = state.build.plans.find((x) => x.level === level);
+  if (m >= 0) celebrate(t.levelUp, level, t.newBlock + w.mats[m], String(m));
+  else celebrate(t.levelUp, level, p ? City.w().newPlan + City.w().names[p.key] : level > 14 ? City.w().giftBlocks : "");
+}
+// Праздник: заголовок, крупный знак, подарок и (если есть) картинка нового блока.
+function celebrate(title, big, gift, m, pic) {
+  $("lu-face").replaceChildren(...(pic ? [pic] : [])); $("lu-face").hidden = !pic;
+  $("lu-title").textContent = title;
+  $("lu-level").textContent = big;
+  $("lu-gift").hidden = !gift;
+  $("lu-text").textContent = gift;
+  $("lu-sw").hidden = m === undefined;
+  if (m !== undefined) { $("lu-sw").className = "sw b m" + m; $("lu-sw").style.background = City.COLORS[m] ? City.swatch(m) : ""; }
+  $("lu-ok").textContent = tr().cool;
+  $("levelup").hidden = false;
+  $("lu-ok").focus();
+  haptic("success");
+  confetti($("lu-level"), 28);
+}
+$("lu-ok").onclick = () => { $("levelup").hidden = true; };
+// Окно уровня: фокус не уходит за него, Escape закрывает.
+$("levelup").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("levelup").hidden = true;
+  if (e.key === "Tab") { e.preventDefault(); $("lu-ok").focus(); }
+});
+
+function burst(x, y, count, colors, reach) {
+  if (calm()) return;
+  for (let i = 0; i < count; i++) {
+    const b = el("div", "bit"), a = (Math.PI * 2 * i) / count, d = reach + Math.random() * reach;
+    b.style.cssText = "left:" + x + "px;top:" + y + "px;background:" + colors[i % colors.length] + ";--dx:" + Math.cos(a) * d + "px;--dy:" + (Math.sin(a) * d - reach / 2) + "px";
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 850);
+  }
+}
+function confetti(from, count = 16) {
+  const r = from.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2, count, ["#f2a93b", "#7bd63f", "#e5463a", "#2b8ef0", "#ffd02b", "#ffffff"], 55);
+}
+// Звёзды летят от задания к полосе опыта: видно, куда ушла награда.
+function flyStars(from) {
+  const to = $("xp-bar").parentNode.getBoundingClientRect();
+  if (calm() || to.bottom < 0 || !document.body.animate) return;
+  for (let i = 0; i < 5; i++) {
+    const s = el("div", "star"), tx = to.left + to.width * (0.2 + i * 0.12), ty = to.top + to.height / 2, mx = (from.x + tx) / 2 + (i - 2) * 26;
+    s.appendChild(ico("star")); s.style.left = s.style.top = "0";
+    document.body.appendChild(s);
+    const at = (x, y, k) => "translate(" + x + "px," + y + "px) scale(" + k + ")";
+    s.animate([{ transform: at(from.x, from.y, 0.4) }, { transform: at(mx, Math.min(from.y, ty) + 30, 1.25), offset: 0.55 }, { transform: at(tx, ty, 0.5) }], { duration: 560 + i * 60, easing: "cubic-bezier(.4,0,.5,1)", fill: "both" }).onfinish = () => s.remove();
+  }
+}
+
+let openTimer = 0;
+let loadedAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (!state) return;
+  // Уходя, досохраняем стройку: последние блоки могли не успеть.
+  if (document.hidden) { if (dirty && !saving) { clearTimeout(saveTimer); saveBuild(); } return; }
+  if (state.role === "parent" || sandbox) return;
+  // Вернулся — берём свежий экран: за ночь день мог смениться, а родитель — поменять задания.
+  if (!dirty && Date.now() - loadedAt > 60000) load(); else render();
+});
+// Подпись Telegram живёт сутки: если игру не закрывали дольше, её надо открыть заново.
+// iPhone пишет «Load failed», Android — «Failed to fetch»: различаем по отсутствию ответа, а не по тексту.
+const failText = (e) => (!e.status ? tr().offline : e.status >= 500 ? tr().error : e.message);
+const staleLogin = () => { const at = tg && tg.initDataUnsafe && tg.initDataUnsafe.auth_date; return !!at && Date.now() / 1000 - at > 86000; };
+async function load(body) {
+  try {
+    const s = await call(body || {});
+    if (s.waiting) { state = null; if (L[s.lang]) lang = s.lang; problem(Friends.w().waitTitle, Friends.w().waitText + " " + Friends.w().nameFirst, true); return null; }
+    state = s; loadedAt = Date.now();
+    for (const k of state.today) { k.openAt = k.wait ? Date.now() + k.wait * 60000 : 0; k.undoAt = k.undo ? Date.now() + k.undo * 1000 : 0; }
+    render();
+    return state;
+  } catch (e) {
+    if (e.status === 403 && staleLogin()) problem(tr().staleTitle, tr().staleText, false);
+    else if (e.status === 403) problem(tr().unknown, tr().unknownText, false);
+    else if (state) toast(failText(e));
+    else problem(tr().offline, tr().offlineText, true);
+    return null;
+  }
+}
+
+async function done(k, btn) {
+  const r = btn.getBoundingClientRect(), key = k.id + "-" + k.slot;
+  confetti(btn); haptic("medium");
+  btn.disabled = true;
+  btn.textContent = "…";
+  justDone = key;
+  const s = await load({ action: "done", taskId: k.id, slot: k.slot });
+  if (s) {
+    delete setsDone[key]; saveSets();
+    if (s.message) toast(s.message);
+    haptic("success");
+    flyStars({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    kick($("level-box"), "jump");
+  } else { btn.disabled = false; btn.textContent = tr().go; }
+}
+
+$("skin").onclick = () => {
+  const next = state.skin === "toy" ? "blocks" : "toy";
+  state.skin = next;
+  haptic("tick");
+  render();
+  document.querySelectorAll("[data-tab]:not([hidden])").forEach((e, i) => { e.style.setProperty("--i", i); kick(e, "enter"); });
+  call({ action: "skin", skin: next }).catch(() => {});
+};
+$("lang").onclick = () => {
+  const next = lang === "ru" ? "en" : "ru";
+  state.lang = next;
+  render();
+  call({ action: "lang", lang: next }).then((d) => { if (DEMO && !sandbox) { state = d; render(); } }).catch(() => {});
+};
+$("level-box").onclick = () => { kick($("level-box"), "jump"); haptic("light"); toast(tr().xpText(state.level.need - state.level.cur)); };
+$("chest").onclick = () => { kick($("chest"), "hit"); haptic("light"); if (state.week.total >= state.week.goal) confetti($("chest")); };
+$("sandbox-out").onclick = leaveSandbox;
+$("retry").onclick = () => { $("problem").hidden = true; $("loading").hidden = false; load(); };
+
+Hints.init();
+if (tg) { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }
+if (!DEMO && !(tg && tg.initData)) problem(tr().outside, tr().outsideText, false);
+else load();
+</script>
+</body>
+</html>
