@@ -76,7 +76,8 @@ const Goal = (() => {
   function line() {
     const t = w(), k = kind(), box = $("goal-needs"), hint = $("step"), save = $("city-save"), note = $("build-next"), n = count(grid);
     if (!k && !child()) { hint.hidden = save.hidden = true; note.textContent = tr().viewOnly; return; }
-    box.replaceChildren(...(k ? chips() : []).map((c) => {
+    // Цель ещё не выбрана — карточки с условиями нет, обновлять нечего.
+    if (box) box.replaceChildren(...(k ? chips() : []).map((c) => {
       const li = el("li", c.ok ? "ok" : "");
       if (c.sw) { const s = el("i", "sw b m" + c.sw); if (City.COLORS[c.sw]) s.style.background = City.swatch(c.sw); li.append(s); }
       li.append(c.text); if (c.ok) li.append(ico("check"));
