@@ -4,7 +4,7 @@
 
 A Telegram bot and mini app that turns a child's daily chores and exercises into building blocks. Do a task in real life, earn stars, build houses, grow a city.
 
-[Русская версия](README.ru.md) · Live demo with sample data: [child, pixel world](https://kid-habit-trainer.vercel.app/?demo=blocks) · [child, toy world](https://kid-habit-trainer.vercel.app/?demo=toy) · [parent](https://kid-habit-trainer.vercel.app/?demo=admin)
+[Русская версия](README.ru.md)
 
 ![A task is marked done, a house is finished and moves to the city](docs/demo.gif)
 

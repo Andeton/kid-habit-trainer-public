@@ -4,7 +4,7 @@
 
 Telegram-бот и мини-приложение, где домашние дела и зарядка ребёнка превращаются в блоки для стройки. Сделал дело, получил звёзды, построил дом, вырастил город.
 
-[English version](README.md) · Живой пример с ненастоящими данными: [ребёнок, пиксельный мир](https://kid-habit-trainer.vercel.app/?demo=blocks) · [ребёнок, игрушечный мир](https://kid-habit-trainer.vercel.app/?demo=toy) · [родитель](https://kid-habit-trainer.vercel.app/?demo=admin)
+[English version](README.md)
 
 ![Задание отмечено, дом достроен и переехал в город](docs/demo.gif)
 
