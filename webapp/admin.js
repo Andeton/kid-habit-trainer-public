@@ -7,6 +7,7 @@ const Admin = (() => {
       week: "Неделя", points: (a, b) => a + " из " + b + " ★", last: "Последние 7 дней", dow: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], dayAria: (d, m) => "сделано " + d + ", пропущено " + m,
       friends: "Друзья", friendsNote: "Друга зовёт ребёнок: вкладка «Трофеи», кнопка «Позвать друга». Дети в команде видят имена, прогресс и постройки друг друга. Личные задания друга не видны никому.", teamNote: "Пока есть команда, база у всех каждый день, а упражнение недели общее: оно меняется по понедельникам. Вы задаёте только время.", asks: "Просится в команду", askNote: "Принимайте, только если знаете этого ребёнка и его родители не против: дети видят имена, прогресс и постройки друг друга.", inTeam: "В команде", noFriends: "Пока никого", accept: "Принять", refuse: "Отказать", drop: "Убрать", dropAsk: (n) => "Убрать " + n + " из команды? Отметки, задания и постройки этого ребёнка сотрутся навсегда.", dropYes: "Да, убрать",
       parents: "Родители", you: "вы", mainRole: "Главный", helper: "Помогает", parentAdd: "Пригласить второго родителя", parentSend: "Отправить", parentNote: "Второй родитель может всё то же, что и вы: задания, баллы, награда. Приглашать и убирать других можете только вы.", parentNoteOther: "Приглашать и убирать других может тот, кто подключился первым.", parentOnce: "Ссылка на одного человека, работает 7 дней. Открывать её должен взрослый на своём телефоне.", parentShare: "Помоги с заданиями для ребёнка: открой ссылку и нажми «Запустить».", parentAsk: (n) => "Убрать " + n + "? Задания останутся, но управлять ими этот человек больше не сможет.",
+      newLink: "Новая ссылка", noCity: "Город появится, когда ребёнок подключится.", gone: "Доступ закрыт", goneText: "Вас больше нет среди родителей. Если это ошибка, попросите главного родителя прислать новую ссылку.",
       noChild: "Ребёнок ещё не подключён", noChildText: "Отправьте ему ссылку: он откроет бота, напишет своё имя и начнёт получать напоминания.", invite: "Получить ссылку", copy: "Скопировать", copied: "Скопировано", once: "Ссылка одноразовая: новая отменяет прежнюю.",
       eyes: "Глазами ребёнка", eyesText: "Детский экран с вашими заданиями, ничего не сохраняется", leave: "Выйти", sandbox: "Проверка, ничего не сохраняется",
       unmark: "Снять отметку", unmarkAsk: (n) => "Снять отметку «" + n + "»? Баллы за неё тоже уберутся.",
@@ -23,7 +24,7 @@ const Admin = (() => {
       tryIt: "Прислать мне пробное напоминание", del: "Удалить задание", delKeep: "Удалить, баллы оставить", delAll: "Удалить без следа", delAsk: "Без следа — значит вместе со всеми отметками и баллами за это задание. Вернуть нельзя.",
       goal: "Норма недели, баллов", reward: "Награда за норму", bonus: "Добавка за неделю без пропусков", child: "Имя ребёнка", settings: "Награда и норма", adjust: "Начислить или снять баллы", why: "Причина (по желанию)", whyHint: "Например, помог с ужином", minus: (n) => "Снять " + n + " ★", plus: (n) => "Начислить " + n + " ★",
       nowWeek: (a, b) => "На этой неделе: " + a + " из " + b + " ★", tells: (n) => "Кому: " + n + ". Сообщение с баллами и причиной придёт в чат сразу после нажатия.", tellsNone: "Ребёнок ещё не подключён: баллы изменятся, но сообщение никому не придёт.", added: (n, k) => n + ": " + (k > 0 ? "начислено " : "снято ") + Math.abs(k) + " ★",
-      goalRow: (g) => g + " ★ в неделю", noReward: "награда не указана", unsaved: "Есть несохранённые изменения", weekRow: (a) => "На этой неделе " + a + " ★", profile: "Имя и телефон", linked: "подключён", notLinked: "не подключён", phone: "Телефон ребёнка", phoneOk: "Подключён. Новая ссылка нужна, только если у ребёнка другой аккаунт Telegram. Баллы перейдут, а стройка там начнётся заново.", family: "Семья и друзья", app: "Приложение", back: "Настройки", asksRow: (n) => "Просится: " + n, rewardRow: (r) => "Награда за норму: " + r,
+      goalRow: (g) => g + " ★ в неделю", noReward: "награда не указана", unsaved: "Есть несохранённые изменения", weekRow: (a) => "На этой неделе " + a + " ★", profile: "Имя и телефон", linked: "подключён", notLinked: "не подключён", phone: "Телефон ребёнка", phoneOk: "Подключён. Новая ссылка нужна, только если у ребёнка другой аккаунт Telegram. Баллы и постройки переедут, прежний телефон отключится.", family: "Семья и друзья", app: "Приложение", back: "Настройки", asksRow: (n) => "Просится: " + n, rewardRow: (r) => "Награда за норму: " + r,
       copyOn: "Присылать напоминания ребёнка и мне", copyHint: "Кнопка «Сделал» под ними начисляет настоящие баллы.", wipe: "Обнулить прогресс", wipeRow: "Стереть отметки, баллы и стройку", wipeText: "Для чистого старта после проверок.", wipeAsk: "Сотрутся все отметки, баллы, трофеи и стройка. Задания и настройки останутся. Вернуть нельзя.", wipeYes: "Да, обнулить", lang: "Switch to English", relink: "Получить новую ссылку",
       quickList: [["Эспандер", 2, 15], ["Приседания", 2, 10], ["Отжимания", 2, 8], ["Планка", 2, 20, "sec"], ["Прыжки", 2, 15], ["Растяжка", 1, 30, "sec"], ["Выпады", 2, 8], ["Мостик", 2, 10], ["Почистить зубы"], ["Убрать комнату"], ["Почитать"]],
     },
@@ -33,6 +34,7 @@ const Admin = (() => {
       week: "This week", points: (a, b) => a + " of " + b + " ★", last: "Last 7 days", dow: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], dayAria: (d, m) => d + " done, " + m + " missed",
       friends: "Friends", friendsNote: "Your child invites friends: Trophies tab, “Invite a friend”. Kids on the team see each other's names, progress and builds. A friend's own tasks stay private.", teamNote: "While there is a team, core tasks are daily for everyone and the exercise is shared: it changes on Mondays. You only set the time.", asks: "Wants to join", askNote: "Accept only if you know this child and their parents agree: kids see each other's names, progress and builds.", inTeam: "On the team", noFriends: "No one yet", accept: "Accept", refuse: "Decline", drop: "Remove", dropAsk: (n) => "Remove " + n + " from the team? All their marks, tasks and builds will be erased for good.", dropYes: "Yes, remove",
       parents: "Parents", you: "you", mainRole: "Main", helper: "Helps", parentAdd: "Invite another parent", parentSend: "Send", parentNote: "Another parent can do everything you can: tasks, points, reward. Only you can invite or remove others.", parentNoteOther: "Only the parent who joined first can invite or remove others.", parentOnce: "The link is for one person and works for 7 days. An adult should open it on their own phone.", parentShare: "Help me with our child's tasks: open the link and tap Start.", parentAsk: (n) => "Remove " + n + "? The tasks stay, but this person can no longer manage them.",
+      newLink: "New link", noCity: "The city appears once your child connects.", gone: "Access closed", goneText: "You are no longer one of the parents. If this is a mistake, ask the main parent for a new link.",
       noChild: "Your child is not connected yet", noChildText: "Send them the link: they open the bot, type their name and start getting reminders.", invite: "Get the link", copy: "Copy", copied: "Copied", once: "The link works once; a new one replaces it.",
       eyes: "See it as your child", eyesText: "Their screen with your tasks, nothing is saved", leave: "Exit", sandbox: "Preview, nothing is saved",
       unmark: "Remove mark", unmarkAsk: (n) => "Remove the mark on “" + n + "”? Its points go too.",
@@ -49,7 +51,7 @@ const Admin = (() => {
       tryIt: "Send me a test reminder", del: "Delete task", delKeep: "Delete, keep points", delAll: "Delete without a trace", delAsk: "Without a trace means every mark and point for this task goes too. This can't be undone.",
       goal: "Weekly goal, points", reward: "Reward for the goal", bonus: "Extra for a week with no misses", child: "Child's name", settings: "Reward and goal", adjust: "Add or take away points", why: "Reason (optional)", whyHint: "For example, helped with dinner", minus: (n) => "Take " + n + " ★", plus: (n) => "Add " + n + " ★",
       nowWeek: (a, b) => "This week: " + a + " of " + b + " ★", tells: (n) => "For: " + n + ". A chat message with the points and the reason goes out as soon as you tap.", tellsNone: "Your child is not connected yet: the points will change, but no message is sent.", added: (n, k) => n + ": " + (k > 0 ? "added " : "took ") + Math.abs(k) + " ★",
-      goalRow: (g) => g + " ★ a week", noReward: "no reward yet", unsaved: "You have unsaved changes", weekRow: (a) => a + " ★ this week", profile: "Name and phone", linked: "connected", notLinked: "not connected", phone: "Child's phone", phoneOk: "Connected. You need a new link only if your child has a different Telegram account. The points carry over, but the build starts over there.", family: "Family and friends", app: "App", back: "Settings", asksRow: (n) => "Wants to join: " + n, rewardRow: (r) => "Reward for the goal: " + r,
+      goalRow: (g) => g + " ★ a week", noReward: "no reward yet", unsaved: "You have unsaved changes", weekRow: (a) => a + " ★ this week", profile: "Name and phone", linked: "connected", notLinked: "not connected", phone: "Child's phone", phoneOk: "Connected. You need a new link only if your child has a different Telegram account. Points and builds move over, and the old phone is disconnected.", family: "Family and friends", app: "App", back: "Settings", asksRow: (n) => "Wants to join: " + n, rewardRow: (r) => "Reward for the goal: " + r,
       copyOn: "Send my child's reminders to me too", copyHint: "The Done button under them adds real points.", wipe: "Erase progress", wipeRow: "Clear marks, points and the build", wipeText: "For a clean start after testing.", wipeAsk: "All marks, points, trophies and the build will be erased. Tasks and settings stay. This can't be undone.", wipeYes: "Yes, erase", lang: "Переключить на русский", relink: "Get a new link",
       quickList: [["Hand grip", 2, 15], ["Squats", 2, 10], ["Push-ups", 2, 8], ["Plank", 2, 20, "sec"], ["Jumping jacks", 2, 15], ["Stretching", 1, 30, "sec"], ["Lunges", 2, 8], ["Bridge", 2, 10], ["Brush teeth"], ["Tidy the room"], ["Read"]],
     },
@@ -70,10 +72,12 @@ const Admin = (() => {
   const group = (title, ...kids) => { const f = box("a-field"); f.setAttribute("role", "group"); f.setAttribute("aria-label", [].concat(title)[0]); f.append(...headed("b", title), ...kids); return f; };
 
   // Любое действие возвращает свежее состояние; ошибка сервера показывается как есть.
+  // kid — чей экран открыт: пока он был открыт, с другого телефона могли выбрать другого ребёнка.
   async function act(body, from) {
     if (from) from.disabled = true;
+    const shown = kidsList().find((x) => x.on);
     try {
-      const s = await call(body);
+      const s = await call(body.action === "admin_child" || !shown ? body : { ...body, kid: shown.id });
       state = s;
       haptic("success");
       if (s.message) toast(s.message);
@@ -81,10 +85,15 @@ const Admin = (() => {
     } catch (e) {
       haptic("error");
       if (e.status === 403 && staleLogin()) problem(tr().staleTitle, tr().staleText, false);
+      else if (e.status === 403) problem(w().gone, w().goneText, false);
       else toast(failText(e));
       return null;
     } finally { if (from) from.disabled = false; }
   }
+
+  // Метка запроса: если ответ потерялся и нажали ещё раз, сервер не выполнит то же самое дважды.
+  const nonce = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const rid = (n, body) => { let h = 0; for (const c of JSON.stringify(body)) h = (h * 31 + c.codePointAt(0)) | 0; return n + "." + h; };
 
   // Подтверждение прямо на месте кнопки: без всплывающих окон.
   function ask(host, text, answers) {
@@ -110,7 +119,7 @@ const Admin = (() => {
       row.append(text, el("span", "st " + k.status, t.st[k.status]));
       if (done) {
         row.type = "button";
-        row.onclick = () => { const host = el("div", "a-item"); row.replaceWith(host); ask(host, t.unmarkAsk(k.title), [[t.unmark, "bad", async (b) => { if (await act({ action: "admin_unmark", id: k.id, slot: k.slot }, b)) render(); }]]); };
+        row.onclick = () => { const host = el("div", "a-item"); row.replaceWith(host); ask(host, t.unmarkAsk(k.title), [[t.unmark, "bad", async (b) => { if (await act({ action: "admin_unmark", id: k.id, slot: k.slot, date: state.date }, b)) render(); }]]); };
       }
       list.append(row);
     }
@@ -153,7 +162,7 @@ const Admin = (() => {
     if (link) {
       const i = input(link, { readOnly: true });
       i.onclick = () => i.select();
-      row.append(i, btn(t.copy, "main", async () => { try { await navigator.clipboard.writeText(link); toast(t.copied); } catch (e) { i.select(); } }), el("p", "dim", t.once));
+      row.append(i, btn(t.copy, "main", async () => { try { await navigator.clipboard.writeText(link); toast(t.copied); } catch (e) { i.select(); } }), el("p", "dim", t.once), again());
     } else row.append(btn(t.invite, "main", async (e) => { const s = await act({ action: "admin_invite" }, e.currentTarget); if (s) { link = s.invite; render(); } }));
     p.append(row);
     return p;
@@ -175,7 +184,7 @@ const Admin = (() => {
     const t = w(), over = Days.over(k), host = el("div", "a-item a-task" + (k.active && !over ? "" : " off")), b = el("button", "t");
     b.type = "button"; b.onclick = () => form(k);
     b.append(el("b", "", k.title), el("span", "dim num", ["+" + k.points + " ★", k.time + (k.time2 ? t.at + k.time2 : ""), Days.text(k), load2(k), k.all && many() ? t.allTag : ""].filter(Boolean).join(" · ")));
-    host.append(b, over ? el("span", "st", t.past) : toggle(k.active, t.toggle(k.title), async (e) => { if (await act({ action: "admin_toggle", id: k.id }, e.currentTarget)) render(); }));
+    host.append(b, over ? el("span", "st", t.past) : toggle(k.active, t.toggle(k.title), async (e) => { if (await act({ action: "admin_toggle", id: k.id, on: !k.active }, e.currentTarget)) render(); }));
     return host;
   }
   function paneTasks() {
@@ -204,7 +213,7 @@ const Admin = (() => {
         if (x.on) return;
         const from = kidsList().find((y) => y.on).id;
         // Правка стройки ребёнка родителю недоступна, но картинку прежнего ребёнка надо забыть.
-        if (await act({ action: "admin_child", id: x.id }, b)) { drafts[from] = draft; keep(drafts[x.id] || null); link = null; dirty = false; render(); }
+        if (await act({ action: "admin_child", id: x.id }, b)) { drafts[from] = draft; keep(drafts[x.id] || null); link = null; family = ""; dirty = false; render(); }
       };
       row.append(b);
     }
@@ -220,10 +229,18 @@ const Admin = (() => {
     }
     const row = box("a-btns");
     row.style.marginTop = "12px";
-    if (kidLink) row.append(...share(kidLink, t.kidSend, t.kidShare), el("p", "dim", t.kidOnce));
+    if (kidLink) row.append(...share(kidLink, t.kidSend, t.kidShare), el("p", "dim", t.kidOnce), again());
     else if (!state.admin.kidsFull) row.append(btn(t.kidAdd, "", async (e) => { const s = await act({ action: "admin_child_invite" }, e.currentTarget); if (s) { kidLink = s.invite; render(); } }));
     p.append(row, ...(state.admin.kidsFull ? [el("p", "dim", t.kidsFull)] : []));
     return p;
+  }
+  // Ссылка одноразовая: использованную можно заменить, а когда кто-то подключился, она исчезает сама.
+  const again = () => btn(w().newLink, "", () => { link = kidLink = parentLink = null; render(); });
+  let family = "";
+  function dropUsed() {
+    const now = JSON.stringify([kidsList().map((x) => x.id), (state.admin.parents || []).map((x) => x.id), kidsList().some((x) => x.on) && state.admin.child.connected]);
+    if (family && now !== family) link = kidLink = parentLink = null;
+    family = now;
   }
   function share(link, label, text) {
     const t = w(), url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text);
@@ -241,7 +258,7 @@ const Admin = (() => {
     }
     const row = box("a-btns");
     row.style.marginTop = "12px";
-    if (main && parentLink) row.append(...share(parentLink, t.parentSend, t.parentShare), el("p", "dim", t.parentOnce));
+    if (main && parentLink) row.append(...share(parentLink, t.parentSend, t.parentShare), el("p", "dim", t.parentOnce), again());
     else if (main && all.length < state.admin.parentsMax) row.append(btn(t.parentAdd, "", async (e) => { const s = await act({ action: "admin_parent_invite" }, e.currentTarget); if (s) { parentLink = s.invite; render(); } }));
     p.append(row);
     return p;
@@ -278,9 +295,9 @@ const Admin = (() => {
     const copy = box("a-item", box("t", el("b", "", t.copyOn), el("span", "dim", t.copyHint)), toggle(state.test, t.copyOn, async (e) => { if (await act({ action: "admin_copy", on: !state.test }, e.currentTarget)) render(); }));
     return [
       panel(kidName(),
-        link2(t.settings, draft ? t.unsaved : t.goalRow(v.goal) + " · " + (v.reward || t.noReward), open("reward")),
+        link2(t.settings, draft && ("goal" in draft || "reward" in draft || "bonus" in draft) ? t.unsaved : t.goalRow(v.goal) + " · " + (v.reward || t.noReward), open("reward")),
         link2(t.adjust, t.weekRow(state.week.total), open("adjust")),
-        link2(t.profile, a.child.connected ? t.linked : t.notLinked, open("profile")),
+        link2(t.profile, draft && "childName" in draft ? t.unsaved : a.child.connected ? t.linked : t.notLinked, open("profile")),
         link2(t.wipe, t.wipeRow, open("wipe"), "bad")),
       panel(t.family,
         ...(a.friend ? [] : [link2(t.kids, names(kidsList()) || t.notLinked, open("kids"))]),
@@ -312,7 +329,11 @@ const Admin = (() => {
     const quick = choice([5, 10, 20].map((x) => [x, x + " ★"]), 5, (v) => { n.set(v); label(v); });
     const n = stepper(5, 1, 1000, 1, (v) => { quick.mark(v); label(v); });
     label(5);
-    const send = (sign) => async (e) => { const v = sign * n.get(); if (await act({ action: "admin_adjust", points: v, note: why.value }, e.currentTarget)) { render(); toast(t.added(who, v)); } };
+    const once = nonce();
+    const send = (sign) => async (e) => {
+      const v = sign * n.get(), body = { action: "admin_adjust", points: v, note: why.value }, s = await act({ ...body, rid: rid(once, body) }, e.currentTarget);
+      if (s) { render(); toast(t.added(who, parseInt(s.message) || v)); } // снять можно не больше, чем есть
+    };
     minus.onclick = send(-1); plus.onclick = send(1);
     return [panel("", box("a-form", el("p", "a-now num", t.nowWeek(state.week.total, state.week.goal)), box("a-field", box("a-line", el("span", "", tr().pointsWord), n.node), quick.node), field(t.why, why), el("p", "dim", state.admin.child.connected ? t.tells(who) : t.tellsNone), box("a-btns two", minus, plus)))];
   }
@@ -322,7 +343,7 @@ const Admin = (() => {
     if (!a.child.connected) return [invitePanel(), ...out];
     const host = box("a-btns");
     host.style.marginTop = "12px";
-    if (link) host.append(...share(link, t.kidSend, t.kidShare), el("p", "dim", t.once));
+    if (link) host.append(...share(link, t.kidSend, t.kidShare), el("p", "dim", t.once), again());
     else host.append(btn(t.relink, "", async (e) => { const s = await act({ action: "admin_invite" }, e.currentTarget); if (s) { link = s.invite; render(); } }));
     out.push(panel(t.phone, el("p", "dim", t.phoneOk), host));
     return out;
@@ -393,7 +414,7 @@ const Admin = (() => {
     const videoRow = el("div");
     videoRow.style.cssText = "display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px";
     videoRow.append(video, find);
-    const kind = choice([["sport", t.sport], ["plain", t.plain]], k ? (k.sets ? "sport" : "plain") : "sport", (v) => { sportBox.hidden = animBox.hidden = v !== "sport"; });
+    const kind = choice([["sport", t.sport], ["plain", t.plain]], k && k.sets ? "sport" : "plain", (v) => { sportBox.hidden = animBox.hidden = v !== "sport"; });
     sportBox.hidden = animBox.hidden = kind.get() !== "sport";
 
     const slot = (label, value, dflt) => {
@@ -417,7 +438,7 @@ const Admin = (() => {
       if (move && !title.value.trim()) title.value = t.sport;
     }
 
-    const f = el("div", "a-form");
+    const f = el("div", "a-form"), once = nonce();
     f.append(el("h1", "", k ? t.editTask : t.newTask));
     if (!k) {
       const chips = el("div", "a-chips");
@@ -449,10 +470,10 @@ const Admin = (() => {
 
     const save = btn(t.save, "main", async (ev) => {
       const a = am.get(), p = pm.get(), sport = kind.get() === "sport";
-      const bad = !title.value.trim() ? t.needName : !a && !p ? t.needTime : a && p && p <= a ? t.order : !when.get() ? t.needDays : "";
+      const bad = !title.value.trim() ? t.needName : (!a && !p) || a === "" || p === "" ? t.needTime : a && p && p <= a ? t.order : !when.get() ? t.needDays : "";
       if (bad) { haptic("error"); toast(bad); if (!title.value.trim()) title.focus(); return; }
       const task = { id: k ? k.id : undefined, title: title.value, time: a || p, time2: a && p ? p : null, ...when.get(), all: who.get() === "all", kind: cat.get(), points: pts.get(), sets: sport ? sets.get() : null, reps: sport ? reps.get() : null, unit: unit.get(), exercise: sport ? shown.get() || null : null, video: video.value.trim() };
-      if (await act({ action: "admin_task", task }, ev.currentTarget)) close();
+      if (await act({ action: "admin_task", task, rid: rid(once, task) }, ev.currentTarget)) close();
     });
     sheet = box("a-sheet", f, box("a-save", box("", btn(t.cancel, "", close), save)));
     sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", k ? t.editTask : t.newTask);
@@ -471,7 +492,7 @@ const Admin = (() => {
   }
 
   function render() {
-    parkBuild();
+    parkBuild(); dropUsed();
     const t = w(), host = $("admin"), dark = tg && tg.initData ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     document.documentElement.lang = lang;
     document.documentElement.dataset.skin = "admin";
@@ -487,7 +508,8 @@ const Admin = (() => {
     if (ofKid && many()) host.append(kidsBar()); else if (ofKid && (sub || pane !== "more")) host.append(el("p", "a-who", kidName()));
     host.append(body);
     syncBack();
-    if (pane === "build") {
+    if (pane === "build" && !state.admin.child.connected) body.append(panel("", el("p", "empty", t.noCity)));
+    else if (pane === "build") {
       const b = $("build-panel");
       b.hidden = false;
       if (!dirty) grid = state.build.grid;
@@ -530,5 +552,7 @@ const Admin = (() => {
       today: real.admin.tasks.filter((k) => k.active && (!k.dates || !k.dates.length || k.dates.includes(Days.now()))).flatMap((k) => [k.time, k.time2].filter(Boolean).map((time, slot) => ({ ...k, slot, time, status: "none" }))).sort((a, b) => (a.time < b.time ? -1 : 1)),
     });
   }
-  return { render: () => { if (!sheet) render(); }, hide: () => { sub = null; syncBack(); parkBuild(); $("admin").hidden = $("admin-tabs").hidden = true; document.documentElement.removeAttribute("data-dark"); }, words: w };
+  return { render: () => { if (!sheet) render(); }, busy: () => !!sheet || !!draft || /^INPUT$/.test((document.activeElement || {}).tagName || ""), hide: () => {
+    if (sheet) { sheet.remove(); sheet = null; document.body.style.overflow = ""; if (tg && tg.BackButton) { tg.BackButton.offClick(close); tg.BackButton.hide(); } }
+    sub = null; syncBack(); parkBuild(); $("admin").hidden = $("admin-tabs").hidden = true; document.documentElement.removeAttribute("data-dark"); }, words: w };
 })();

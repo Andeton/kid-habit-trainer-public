@@ -86,7 +86,9 @@ const City = (() => {
     if (b) b.disabled = true;
     if (dirty) { clearTimeout(saveTimer); await saveBuild(); }
     const s = dirty ? null : await load(body);
-    if (s) { haptic("success"); if (s.message) toast(s.message); } else if (b) b.disabled = false;
+    // Кнопка «В Город» одна на все постройки: после ответа она снова нужна.
+    if (b) b.disabled = false;
+    if (s) { haptic("success"); if (s.message) toast(s.message); } else if (dirty) toast(tr().saveLater);
     if (s && tab === "city") Town.open();
     return s;
   }

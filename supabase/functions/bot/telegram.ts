@@ -5,17 +5,25 @@ export type TgCall = (method: string, body: Record<string, unknown>) => Promise<
 export function makeCall(token: string): TgCall {
   return async (method, body) => {
     try {
-      const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10000), // зависший запрос не должен держать остальные
-      });
-      const json = await res.json();
+      const once = async () =>
+        await (await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(10000), // зависший запрос не должен держать остальные
+        })).json();
+      let json = await once();
+      // Слишком много сообщений сразу: Telegram сам говорит, сколько подождать.
+      const wait = json.error_code === 429 ? json.parameters?.retry_after : 0;
+      if (wait > 0 && wait <= 5) {
+        await new Promise((r) => setTimeout(r, wait * 1000));
+        json = await once();
+      }
       if (!json.ok) console.error(`telegram ${method} failed:`, json.description);
       return json;
     } catch (e) {
-      console.error(`telegram ${method} error:`, e);
+      // Саму ошибку не пишем: в её тексте адрес запроса, а в нём токен бота.
+      console.error(`telegram ${method} error:`, e instanceof Error ? e.name : "unknown");
       return { ok: false };
     }
   };

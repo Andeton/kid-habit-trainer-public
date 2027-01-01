@@ -3,7 +3,7 @@ const Friends = (() => {
   const W = {
     ru: {
       title: "Друзья", empty: "Позови друга: у него будут такие же базовые задания и своя стройка.", wait: "Ждёт взрослого", ok: "В команде",
-      invite: "Позвать друга", send: "Отправить другу", copy: "Скопировать ссылку", copied: "Скопировано", note: "Ссылка для одного друга, работает 7 дней. Потом его должен подтвердить твой родитель.",
+      invite: "Позвать друга", send: "Отправить другу", newLink: "Новая ссылка", copy: "Скопировать ссылку", copied: "Скопировано", note: "Ссылка для одного друга, работает 7 дней. Потом его должен подтвердить твой родитель.",
       share: "Давай со мной: делаем задания и строим!", time: "Время", timeTitle: "Во сколько напоминать?", save: "Сохранить", cancel: "Отмена",
       prize: "Награду придумай вместе с родителями", waitTitle: "Осталось подождать", waitText: "Взрослый должен тебя подтвердить. Бот напишет, когда можно начинать.",
       team: "Команда", teamAria: (n, max) => "Отметок у команды: " + n + " из " + max, left: (n) => "До сундука ещё " + n + " " + pluralRu(n, ["отметка", "отметки", "отметок"]), full: "Сундук полон!",
@@ -15,7 +15,7 @@ const Friends = (() => {
     },
     en: {
       title: "Friends", empty: "Invite a friend: they get the same core tasks and a build site of their own.", wait: "Waiting for a grown-up", ok: "On the team",
-      invite: "Invite a friend", send: "Send to a friend", copy: "Copy the link", copied: "Copied", note: "The link is for one friend and works for 7 days. Then your parent has to approve them.",
+      invite: "Invite a friend", send: "Send to a friend", newLink: "New link", copy: "Copy the link", copied: "Copied", note: "The link is for one friend and works for 7 days. Then your parent has to approve them.",
       share: "Join me: we do tasks and build!", time: "Time", timeTitle: "When should I remind you?", save: "Save", cancel: "Cancel",
       prize: "Agree on a reward with your parents", waitTitle: "Almost there", waitText: "A grown-up has to approve you. The bot will write when you can start.",
       team: "Team", teamAria: (n, max) => "Team marks: " + n + " of " + max, left: (n) => n + " more " + pluralEn(n, ["mark", "marks"]) + " to fill the chest", full: "The chest is full!",
@@ -28,7 +28,9 @@ const Friends = (() => {
   };
   const MAX = 5; // без самого ребёнка
   const w = () => W[lang];
-  let link = null, parentLink = null;
+  let link = null, parentLink = null, known = "";
+  // Ссылка одноразовая: её можно заменить, а когда друг пришёл по ней, она исчезает сама.
+  const again = () => button(w().newLink, "skin-btn wide", () => { link = parentLink = null; render(); });
   const button = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
 
   const bar = (n, max, cls) => { const b = el("div", "bar " + cls), i = el("i"); i.style.width = (max ? Math.min(100, (n / max) * 100) : 0) + "%"; b.append(i); return b; };
@@ -38,7 +40,7 @@ const Friends = (() => {
     const t = w(), team = state.team, body = $("team");
     $("team-panel").classList.toggle("none", !team);
     if (!team) return;
-    const full = team.marks >= team.goal, head = el("div", "row"), count = el("span", "dim num", team.marks + t.of + team.goal);
+    const full = team.goal > 0 && team.marks >= team.goal, head = el("div", "row"), count = el("span", "dim num", team.marks + t.of + team.goal);
     $("team-title").textContent = t.team;
     count.setAttribute("aria-label", t.teamAria(team.marks, team.goal));
     head.append(el("b", "", full ? t.full : t.left(team.goal - team.marks)), count);
@@ -94,6 +96,8 @@ const Friends = (() => {
     if (!list) return state.friend ? renderParent(body) : undefined;
     $("friends-title").textContent = t.title; $("friends-text").textContent = list.length || "";
     body.replaceChildren();
+    const now = list.map((f) => f.name + !!f.waiting).join();
+    if (now !== known) { link = null; known = now; }
     if (!list.length) body.append(el("p", "dim", t.empty));
     for (const f of list) {
       const row = el("div", "friend");
@@ -101,7 +105,7 @@ const Friends = (() => {
       body.append(row);
     }
     if (link) {
-      body.append(...shareButtons(link, t.send, t.share), el("p", "dim", t.note));
+      body.append(...shareButtons(link, t.send, t.share), el("p", "dim", t.note), again());
     } else if (list.length < MAX) {
       body.append(button(t.invite, list.length ? "skin-btn wide" : "go wide", async (e) => {
         const b = e.currentTarget; b.disabled = true;
@@ -124,7 +128,7 @@ const Friends = (() => {
     const t = w();
     $("friends-title").textContent = t.parents; $("friends-text").textContent = "";
     body.replaceChildren(el("p", "dim", t.parentText));
-    if (parentLink) return body.append(...shareButtons(parentLink, t.parentSend, t.parentShare), el("p", "dim", t.parentNote));
+    if (parentLink) return body.append(...shareButtons(parentLink, t.parentSend, t.parentShare), el("p", "dim", t.parentNote), again());
     body.append(button(t.parentAdd, "go wide", async (e) => {
       const b = e.currentTarget; b.disabled = true;
       const s = await load({ action: "parent_invite" });

@@ -5,6 +5,7 @@
 import postgres from "npm:postgres@3.4.5";
 import { handleApi, handleUpdate, tick } from "./app.ts";
 import type { Q, Tg } from "./app.ts";
+import { verifyInitData } from "./game.ts";
 import { atomic } from "./atomic.ts";
 import { makeCall, makeTg } from "./telegram.ts";
 
@@ -26,6 +27,8 @@ Deno.serve(async (req: Request) => {
   if (initData !== null) {
     try {
       if (!token) return Response.json({ error: "not configured" }, { status: 503, headers: CORS });
+      // Подпись — до базы: чужой запрос не должен занимать очередь.
+      if (!(await verifyInitData(initData, token, Math.floor(Date.now() / 1000)))) return Response.json({ error: "forbidden" }, { status: 403, headers: CORS });
       const body = await req.json().catch(() => ({}));
       const tg = makeTg(makeCall(token));
       const run = (q: Q, tg: Tg) => handleApi(q, tg, initData, body, new Date(), token);
@@ -38,6 +41,7 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  if (!req.headers.has("x-cron-secret") && !req.headers.has("x-telegram-bot-api-secret-token")) return new Response("forbidden", { status: 403 });
   try {
     const [cfg] = await q(
       "select cron_secret, webhook_secret, webhook_set, app_url, menu_url from bot.settings where id = 1",

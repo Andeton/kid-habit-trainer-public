@@ -70,7 +70,7 @@ One installation serves one family and the friends it invites. You need a Telegr
    ```sh
    supabase functions deploy bot --no-verify-jwt --project-ref "$REF"
    ```
-3. **Mini app.** In `webapp/index.html`, point `API` at your function. Publish the `webapp` folder and save its address:
+3. **Mini app.** In `webapp/index.html`, replace `<PROJECT_REF>` in `API` with your project reference id. Publish the `webapp` folder and save its address:
    ```sql
    update bot.settings set app_url = 'https://your-app.example/', timezone = 'America/New_York';
    ```

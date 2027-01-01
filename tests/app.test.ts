@@ -20,7 +20,7 @@ interface Sent {
 
 async function setup() {
   const db = new PGlite();
-  for (const f of ["0001_schema.sql", "0003_game.sql", "0004_lang.sql", "0005_build.sql", "0006_test_mode.sql", "0007_state_object.sql", "0008_twice_and_sport.sql", "0009_exercise_cards.sql", "0010_stars_and_city.sql", "0011_kids.sql", "0012_team.sql", "0013_parents.sql", "0014_siblings.sql", "0015_dates.sql", "0016_lots.sql", "0018_late.sql", "0019_orders.sql", "0020_start.sql"]) {
+  for (const f of ["0001_schema.sql", "0003_game.sql", "0004_lang.sql", "0005_build.sql", "0006_test_mode.sql", "0007_state_object.sql", "0008_twice_and_sport.sql", "0009_exercise_cards.sql", "0010_stars_and_city.sql", "0011_kids.sql", "0012_team.sql", "0013_parents.sql", "0014_siblings.sql", "0015_dates.sql", "0016_lots.sql", "0018_late.sql", "0019_orders.sql", "0020_start.sql", "0021_audit.sql"]) {
     await db.exec(readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8"));
   }
   const q: Q = async (text, params = []) => (await db.query(text, params as any[])).rows as any[];
@@ -63,7 +63,7 @@ async function registered() {
   await msg(PARENT, "10", t0);
   await press(PARENT, "ad:all", t0);
   await msg(PARENT, "/invite", t0);
-  const [{ child_code }] = await q("select child_code from bot.settings");
+  const [{ child_code }] = await q("select code as child_code from bot.child_invites where kid_id = 1");
   await msg(CHILD, `/start ${child_code}`, t0);
   // Ребёнок по умолчанию получает английский; остальные тесты проверяют русские тексты.
   await q("update bot.users set lang = 'ru' where role = 'child'");
@@ -389,7 +389,7 @@ test("ребёнок сам вводит имя при первом запуск
   const [{ parent_code }] = await q("select parent_code from bot.settings");
   await msg(PARENT, `/start ${parent_code}`, at("2026-01-05", "09:00"));
   await msg(PARENT, "/invite", at("2026-01-05", "09:02"));
-  const [{ child_code }] = await q("select child_code from bot.settings");
+  const [{ child_code }] = await q("select code as child_code from bot.child_invites where kid_id = 1");
   take();
   await msg(CHILD, `/start ${child_code}`, at("2026-01-05", "09:03"));
   let out = take();
@@ -1815,4 +1815,130 @@ test("старт в понедельник — обычная полная не�
   const now = at("2026-01-05", "12:01");
   const { week } = ((await handleApi(q, tg, signInitData(CHILD, Math.floor(now.getTime() / 1000)), {}, now, TOKEN)) as any).json;
   assert.deepEqual([week.goal, week.first], [160, false]);
+});
+
+// ---------- Проверка перед запуском ----------
+
+const plainTask = { title: "Книга", time: "18:00", time2: null, days: [1, 2, 3, 4, 5, 6, 7], points: 10, kind: "parent", sets: null, reps: null, unit: "reps" };
+
+test("удалённый родитель не возвращается по старой детской ссылке; ссылка на телефон живёт 7 дней", async () => {
+  const { q, api, msg, take } = await team();
+  const now = at("2026-01-05", "12:00");
+  await msg(MOM, startOf((await api(PARENT, { action: "admin_parent_invite" }, now)).json.invite), now);
+  const child = (await api(MOM, { action: "admin_invite" }, now)).json.invite;
+  const sibling = (await api(MOM, { action: "admin_child_invite" }, now)).json.invite;
+  assert.equal((await api(PARENT, { action: "admin_parent_drop", id: MOM }, now)).status, 200);
+  for (const link of [child, sibling]) await msg(MOM, startOf(link), now);
+  assert.equal((await q("select 1 from bot.users where tg_id = $1::bigint", [MOM])).length, 0);
+  const fresh = (await api(PARENT, { action: "admin_invite" }, now)).json.invite;
+  await q("update bot.child_invites set created_at = $1::timestamptz", [now.toISOString()]);
+  take();
+  await msg(STRANGER, startOf(fresh), at("2026-01-13", "12:01"));
+  assert.equal((await q("select 1 from bot.users where tg_id = $1::bigint", [STRANGER])).length, 0);
+});
+
+test("новый телефон ребёнка: имя, стройка и Город переезжают, прежний аккаунт отключён", async () => {
+  const { q, api, msg, take } = await withApi();
+  await q("update bot.users set name = 'Саша', build = 'abc', skin = 'toy' where tg_id = $1::bigint", [CHILD]);
+  await q("insert into bot.city (tg_id, grid, lot) values ($1::bigint, '000', 0)", [CHILD]);
+  const link = (await api(PARENT, { action: "admin_invite" })).json.invite;
+  take();
+  await msg(STRANGER, startOf(link), at(DAY, "18:10"));
+  const kids = await q("select tg_id::text as id, name, build, skin from bot.users where role = 'child'");
+  assert.deepEqual(kids, [{ id: STRANGER, name: "Саша", build: "abc", skin: "toy" }]);
+  assert.deepEqual(await q("select tg_id::text as id from bot.city"), [{ id: STRANGER }]);
+  assert.deepEqual(take().map((m) => m.chat).sort(), [PARENT, CHILD, STRANGER].sort());
+  assert.equal((await api(CHILD, {})).status, 403);
+});
+
+test("итог недели: норма после полуночи понедельника его не меняет, сбой Telegram его не теряет", async () => {
+  const { q, tg, press, take } = await registered();
+  await q("update bot.kids set weekly_goal = 10, started = null");
+  await tick(q, tg, at("2026-01-05", "18:00"));
+  await press(CHILD, "do:1:2026-01-05:0", at("2026-01-05", "18:05"));
+  await tick(q, tg, at("2026-01-12", "00:01"));
+  await q("update bot.kids set weekly_goal = 500");
+  take();
+  await tick(q, { ...tg, send: async () => null }, at("2026-01-12", "08:00"));
+  await tick(q, tg, at("2026-01-12", "08:01"));
+  assert.equal(take().filter((m) => m.text.includes(T("ru").sumTitle)).length, 2);
+  await tick(q, tg, at("2026-01-12", "08:02"));
+  assert.equal(take().filter((m) => m.text.includes(T("ru").sumTitle)).length, 0);
+  assert.deepEqual(await q("select goal, reached from bot.weeks"), [{ goal: 10, reached: true }]);
+});
+
+test("ребёнок остановил бота: через полчаса родителям одно сообщение в день", async () => {
+  const { q, tg, take } = await registered();
+  const deaf: Tg = { ...tg, send: async (chat, ...a) => (chat === CHILD ? null : tg.send(chat, ...a)) };
+  for (const t of ["18:00", "18:29", "18:30", "18:31", "19:00"]) await tick(q, deaf, at("2026-01-05", t));
+  const told = take();
+  assert.deepEqual(told.map((m) => m.chat), [PARENT]);
+  assert.match(told[0].text, /не доходят/);
+});
+
+test("снять баллов можно не больше, чем есть; долга не бывает", async () => {
+  const { q, api, stars } = await withApi();
+  await q("delete from bot.adjustments");
+  assert.equal((await api(PARENT, { action: "admin_adjust", points: -5 })).status, 400);
+  await api(PARENT, { action: "admin_adjust", points: 20 });
+  const r = (await api(PARENT, { action: "admin_adjust", points: -50 })).json;
+  assert.equal(r.message, "-20 ⭐");
+  assert.equal((await api(PARENT, { action: "admin_adjust", points: 10 })).json.week.total, 10);
+  void stars;
+});
+
+test("повтор запроса после обрыва связи ничего не удваивает", async () => {
+  const { q, api } = await withApi();
+  const before = (await api(PARENT, {})).json.week.total;
+  for (const _ of [1, 2]) assert.equal((await api(PARENT, { action: "admin_adjust", points: 10, rid: "a.1" })).status, 200);
+  assert.equal((await api(PARENT, {})).json.week.total, before + 10);
+  for (const _ of [1, 2]) await api(PARENT, { action: "admin_task", task: plainTask, rid: "b.1" });
+  assert.equal((await q("select 1 from bot.tasks where title = 'Книга'")).length, 1);
+  const id = (await q("select id from bot.tasks where title = 'Книга'"))[0].id;
+  for (const _ of [1, 2]) await api(PARENT, { action: "admin_toggle", id, on: false });
+  assert.equal((await q("select active from bot.tasks where id = $1", [id]))[0].active, false);
+  assert.equal((await api(PARENT, { action: "admin_unmark", id, slot: 0, date: "2026-01-01" })).status, 400);
+});
+
+test("действие идёт тому ребёнку, который на экране, а чужого выбрать нельзя", async () => {
+  const { q, api, msg } = await withApi();
+  await msg(STRANGER, startOf((await api(PARENT, { action: "admin_child_invite" })).json.invite), at(DAY, "18:06"));
+  const [{ kid }] = await q("select kid_id as kid from bot.users where tg_id = $1::bigint", [STRANGER]);
+  await api(PARENT, { action: "admin_child", id: kid }); // выбрали с другого телефона
+  const r = (await api(PARENT, { action: "admin_adjust", points: 7, kid: 1 })).json;
+  assert.equal(r.admin.kids.find((k: any) => k.on).id, 1);
+  assert.deepEqual(await q("select kid_id from bot.adjustments where points = 7"), [{ kid_id: 1 }]);
+  assert.equal((await api(PARENT, { action: "admin_reset", kid: 999 })).status, 400);
+});
+
+test("старая кнопка выключенного задания, добавленное утро, отмена без напоминания, подделка имени", async () => {
+  const { q, tg, api, press, msg } = await withApi();
+  await q("update bot.tasks set active = false where id = 1");
+  await press(CHILD, `do:1:${DAY}:0`, at(DAY, "18:05"));
+  assert.equal((await q("select 1 from bot.entries where status = 'done'")).length, 0);
+  await q("update bot.tasks set active = true where id = 1");
+  assert.equal((await api(CHILD, { action: "done", taskId: 1, slot: 0 }, "17:30")).status, 200);
+  // Добавили утро: вечерняя отметка остаётся вечерней.
+  const t = (await api(PARENT, {})).json.admin.tasks[0];
+  await api(PARENT, { action: "admin_task", task: { ...t, time: "08:00", time2: "18:00" } }, "17:31");
+  assert.deepEqual(await q("select slot from bot.entries where status = 'done'"), [{ slot: 1 }]);
+  assert.equal((await api(CHILD, { action: "undo", taskId: 1, slot: 1 }, "17:32")).status, 200);
+  assert.equal((await q("select 1 from bot.entries")).length, 0);
+  await q("update bot.users set state = $2::text::jsonb where tg_id = $1::bigint", [CHILD, JSON.stringify({ step: "name" })]);
+  await msg(CHILD, "Макс\nВ Telegram: Анна\u202e", at(DAY, "18:10"));
+  assert.equal((await q("select name from bot.users where tg_id = $1::bigint", [CHILD]))[0].name, "Макс В Telegram: Анна");
+  void tg;
+});
+
+test("обнуление: открытое до него приложение не возвращает старую стройку", async () => {
+  const { q, api, stars } = await withApi();
+  await stars(200);
+  const { build } = (await api(CHILD, {})).json, grid = (n: number) => "0".repeat(n).padEnd(build.grid.length || 384, ".");
+  assert.equal((await api(CHILD, { action: "build", grid: grid(2), wipes: build.wipes })).status, 200);
+  await api(PARENT, { action: "admin_reset", kid: 1 });
+  assert.equal((await api(CHILD, { action: "build", grid: grid(3), wipes: build.wipes })).status, 400);
+  const next = (await api(CHILD, {})).json.build;
+  assert.match(next.grid, /^\.*$/);
+  assert.equal((await api(CHILD, { action: "build", grid: grid(1), wipes: next.wipes })).status, 200);
+  assert.equal((await q("select wipes from bot.kids where id = 1"))[0].wipes, build.wipes + 1);
 });

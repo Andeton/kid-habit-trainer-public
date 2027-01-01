@@ -37,6 +37,7 @@ interface Settings {
   child_code: string | null;
   bot_username: string | null;
   child_name: string | null;
+  wipes: number; // сколько раз обнуляли: стройка, открытая до обнуления, не должна вернуться
   started: string | null; // день старта: от него зависит неполная первая неделя
 }
 
@@ -89,6 +90,8 @@ const OWNER = 1;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Обрезаем по целым символам: половинку смайла Telegram не принимает.
 const cut = (s: string, n: number) => Array.from(s.replaceAll("\0", "")).slice(0, n).join("");
+// Имя одной строкой: перенос или знак смены направления подделал бы соседние строки сообщения.
+const person = (v: unknown) => cut(String(v ?? "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\s\p{Cc}]+/gu, " ").trim(), 40);
 // Номер из запроса или кнопки; 0 — такого точно нет.
 const idOf = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) < 2 ** 31 ? Number(v) : 0);
 const pgArray = (a: number[]) => `{${a.join(",")}}`;
@@ -110,7 +113,7 @@ const named = (t: { title: string; sets?: number | null; reps?: number | null; u
 
 async function getSettings(q: Q, kid = OWNER): Promise<Settings> {
   const [s] = await q(
-    `select k.id as kid, k.started::text as started, k.weekly_goal, k.reward, k.bonus_reward, s.timezone, s.app_url, s.repeat_min, s.grace_min, s.snooze_min,
+    `select k.id as kid, k.started::text as started, k.wipes, k.weekly_goal, k.reward, k.bonus_reward, s.timezone, s.app_url, s.repeat_min, s.grace_min, s.snooze_min,
             s.parent_code, s.child_code, s.bot_username, case when k.id = ${OWNER} then s.child_name end as child_name from bot.settings s, bot.kids k where s.id = 1 and k.id = $1`,
     [kid],
   );
@@ -538,7 +541,14 @@ function parseField(field: string, text: string): { value?: unknown; error?: str
   return v ? { value: v } : { error: "Не понял дни. Напишите через пробел: пн вт ср чт пт сб вс\nПримеры: пн ср пт · пн-пт · через день · все" };
 }
 
+const TASKS_MAX = 50; // у одного ребёнка
+
 async function createTask(q: Q, tg: Tg, user: User, draft: any, days: number[], now: Date) {
+  const [{ n }] = await q("select count(*)::int as n from bot.tasks where kid_id = $1 and not deleted", [user.kid]);
+  if (n >= TASKS_MAX) {
+    await setState(q, user.id, null);
+    return void (await tg.send(user.id, T(user.lang).tooMany(TASKS_MAX)));
+  }
   const [t] = await q(
     `insert into bot.tasks (title, minutes, points, days, changed_at, kid_id)
      values ($1, $2, $3, $4::int[], $5::timestamptz, $6) returning ${TASK_COLS}`,
@@ -653,22 +663,11 @@ export async function handleUpdate(q: Q, tg: Tg, update: any, now: Date): Promis
     const badLink = () => tg.send(id, T(/^ru/i.test(msg.from.language_code ?? "") ? "ru" : "en").badLink);
     const code = /^\/start\s+(\S+)$/.exec(text)?.[1];
     if (!code) return void (/^\/start$/.test(text) && (await badLink()));
-    const role = code === s.parent_code ? "parent" : code === s.child_code ? "child" : null;
-    if (!role) return void ((await joinParent(q, tg, msg.from, code, now)) || (await joinChild(q, tg, msg.from, code, now)) || (await joinByInvite(q, tg, s, msg.from, code, now)) || (await badLink()));
-    // Имя ребёнка задаёт родитель (/name); иначе берём из профиля Telegram.
-    const name = (role === "child" && s.child_name) || String(msg.from.first_name ?? "");
-    const lang = role === "child" ? "en" : "ru";
-    await q("insert into bot.users (tg_id, role, name, lang) values ($1::bigint, $2, $3, $4)", [id, role, name, lang]);
-    await q(`update bot.settings set ${role}_code = null where id = 1`);
-    if (role === "parent") {
-      await tg.send(id, `Вы подключены как родитель ✅\n\n${HELP_PARENT}\n\nНачните с /tasks, затем /invite.`);
-    } else {
-      // Ребёнок сам называет себя первым сообщением.
-      await setState(q, id, { step: "name" });
-      await tg.send(id, T(lang).askName);
-      for (const p of await byRole(q, s.kid, "parent")) await tg.send(p.id, T(p.lang).kidJoined);
-    }
-    return;
+    const first = code === s.parent_code;
+    if (!first) return void ((await joinParent(q, tg, msg.from, code, now)) || (await joinChild(q, tg, msg.from, code, now)) || (await joinByInvite(q, tg, s, msg.from, code, now)) || (await badLink()));
+    await q("insert into bot.users (tg_id, role, name, lang) values ($1::bigint, 'parent', $2, 'ru')", [id, person(msg.from.first_name)]);
+    await q("update bot.settings set parent_code = null where id = 1");
+    return void (await tg.send(id, `Вы подключены как родитель ✅\n\n${HELP_PARENT}\n\nНачните с /tasks, затем /invite.`));
   }
 
   if (user.waiting) return await waitingMessage(q, tg, user, msg.from, text);
@@ -683,7 +682,8 @@ export async function handleUpdate(q: Q, tg: Tg, update: any, now: Date): Promis
   if (!command) {
     if (user.role === "parent" && user.state) return await handleState(q, tg, user, text, now);
     if (user.role === "child" && user.state?.step === "name") {
-      const name = cut(text, 40);
+      const name = person(text);
+      if (!name) return void (await tg.send(id, T(user.lang).askName));
       await q("update bot.users set name = $2 where tg_id = $1::bigint", [id, name]);
       if (s.kid === OWNER) await q("update bot.settings set child_name = $1 where id = 1", [name]);
       await setState(q, id, null);
@@ -747,6 +747,7 @@ export async function handleUpdate(q: Q, tg: Tg, update: any, now: Date): Promis
       }
       const note = cut(rest.slice(1).join(" "), 200);
       const sign = await adjust(q, tg, s, user, ln.date, n, note);
+      if (sign === null) return void (await tg.send(id, T(user.lang).nothingToTake));
       return void (await tg.send(id, `Баллы изменены${whom}: ${sign} ⭐\n\n${await progressText(q, s, ln.date, user.lang)}`));
     }
     case "invite": {
@@ -758,9 +759,9 @@ export async function handleUpdate(q: Q, tg: Tg, update: any, now: Date): Promis
     }
     case "name": {
       if (!arg) return void (await tg.send(id, "Пример: /name Саша"));
-      if (s.kid === OWNER) await q("update bot.settings set child_name = $1 where id = 1", [cut(arg, 40)]);
-      await q("update bot.users set name = $1 where kid_id = $2 and role = 'child'", [cut(arg, 40), s.kid]);
-      return void (await tg.send(id, `Имя ребёнка: ${esc(cut(arg, 40))}`));
+      if (s.kid === OWNER) await q("update bot.settings set child_name = $1 where id = 1", [person(arg)]);
+      await q("update bot.users set name = $1 where kid_id = $2 and role = 'child'", [person(arg), s.kid]);
+      return void (await tg.send(id, `Имя ребёнка: ${esc(person(arg))}`));
     }
     case "test": {
       const on = arg === "on" ? true : arg === "off" ? false : !user.test;
@@ -807,7 +808,7 @@ export async function handleUpdate(q: Q, tg: Tg, update: any, now: Date): Promis
 
 // Обнуление — это старт заново: с этого дня и считаем.
 async function resetProgress(q: Q, kid: number, date: string) {
-  await q("update bot.kids set started = $2::date where id = $1", [kid, date]);
+  await q("update bot.kids set started = $2::date, wipes = wipes + 1 where id = $1", [kid, date]);
   await q("delete from bot.entries where task_id in (select id from bot.tasks where kid_id = $1)", [kid]);
   await q("delete from bot.adjustments where kid_id = $1", [kid]);
   await q("delete from bot.weeks where kid_id = $1", [kid]);
@@ -821,8 +822,7 @@ const startLink = (s: Settings, code: string) => (s.bot_username ? `https://t.me
 
 async function makeInvite(q: Q, s: Settings): Promise<{ code: string; link: string | null }> {
   const code = newCode();
-  if (s.kid === OWNER) await q("update bot.settings set child_code = $1 where id = 1", [code]);
-  else await saveChildInvite(q, code, s.kid, s.kid);
+  await saveChildInvite(q, code, s.kid, s.kid);
   return { code, link: startLink(s, code) };
 }
 
@@ -862,10 +862,13 @@ async function joinChild(q: Q, tg: Tg, from: any, code: string, now: Date): Prom
     );
     kid = made.id;
     await copyTasks(q, inv.family, kid, now);
+  } else {
+    await q("update bot.kids set started = $2::date where id = $1 and started is null", [kid, localNow(now, (await getSettings(q)).timezone).date]);
+    if (await movePhone(q, tg, from, kid)) return true;
   }
   await q("insert into bot.users (tg_id, role, name, lang, state, kid_id) values ($1::bigint, 'child', $2, $3, $4::text::jsonb, $5)", [
     id,
-    cut(String(from.first_name ?? ""), 40),
+    person(from.first_name),
     lang,
     JSON.stringify({ step: "name" }),
     kid,
@@ -873,6 +876,24 @@ async function joinChild(q: Q, tg: Tg, from: any, code: string, now: Date): Prom
   if (inv.kid === null) await syncTeam(q, team, (await getSettings(q, team)).timezone, now);
   await tg.send(id, T(lang).askName);
   for (const p of await byRole(q, kid, "parent")) await tg.send(p.id, T(p.lang).kidJoined);
+  return true;
+}
+
+// Ссылку открыли на другом телефоне: имя, стройка и Город переезжают, прежний аккаунт отключается.
+async function movePhone(q: Q, tg: Tg, from: any, kid: number): Promise<boolean> {
+  const [old] = await q("select tg_id::text as id, name, lang, state is not null as unnamed from bot.users where kid_id = $1 and role = 'child' order by created_at limit 1", [kid]);
+  if (!old) return false;
+  const id = String(from.id);
+  await q(
+    `insert into bot.users (tg_id, role, name, lang, state, kid_id, skin, build, plan, plan_done, plans, wish)
+     select $1::bigint, role, name, lang, state, kid_id, skin, build, plan, plan_done, plans, wish from bot.users where tg_id = $2::bigint`,
+    [id, old.id],
+  );
+  await q("update bot.city set tg_id = $1::bigint where tg_id = $2::bigint", [id, old.id]);
+  await q("delete from bot.users where kid_id = $1 and role = 'child' and tg_id <> $2::bigint", [kid, id]);
+  await tg.send(old.id, T(old.lang).phoneMoved);
+  await tg.send(id, old.unnamed ? T(old.lang).askName : `${T(old.lang).hello(esc(old.name))}\n${T(old.lang).helpChild}`);
+  for (const p of await byRole(q, kid, "parent")) await tg.send(p.id, T(p.lang).kidMoved(esc(old.name)));
   return true;
 }
 
@@ -937,7 +958,7 @@ async function joinParent(q: Q, tg: Tg, from: any, code: string, now: Date): Pro
   // Второй взрослый в семье получает язык первого, родитель друга — язык своего Telegram.
   const lang = others[0]?.lang ?? (/^ru/i.test(from.language_code ?? "") ? "ru" : "en");
   const id = String(from.id);
-  const name = cut(String(from.first_name ?? ""), 40);
+  const name = person(from.first_name);
   await q("insert into bot.users (tg_id, role, name, lang, kid_id) values ($1::bigint, 'parent', $2, $3, $4)", [id, name, lang, inv.kid_id]);
   const kids = await q("select tg_id::text as id, name, lang from bot.users where kid_id in " + FAMILY + " and role = 'child' order by created_at", [inv.kid_id]);
   await tg.send(id, `${T(lang).parentIn(esc(kids.map((k) => k.name).join(", ")), kids.length > 1)}\n\n${helpParent({ lang, friend })}`);
@@ -951,6 +972,9 @@ async function dropParent(q: Q, tg: Tg, user: User, id: string): Promise<boolean
   const target = others.find((p) => p.id === id);
   if (main?.id !== user.id || !target) return false;
   await q("delete from bot.users where tg_id = $1::bigint and role = 'parent'", [id]);
+  // Ссылки, которые этот взрослый мог сохранить, больше не работают.
+  await q("delete from bot.child_invites where family_id in " + FAMILY, [user.kid]);
+  await q("delete from bot.parent_invites where kid_id in " + FAMILY, [user.kid]);
   await tg.send(id, T(target.lang).parentOut);
   return true;
 }
@@ -988,7 +1012,7 @@ async function joinByInvite(q: Q, tg: Tg, s: Settings, from: any, code: string, 
   await q(
     `with k as (insert into bot.kids (weekly_goal, invited_by, approved) values ($5, $6, false) returning id)
      insert into bot.users (tg_id, role, name, lang, state, kid_id) select $1::bigint, 'child', $2, $3, $4::text::jsonb, k.id from k`,
-    [id, cut(String(from.first_name ?? ""), 40), lang, JSON.stringify({ step: "name", host: inv.kid_id }), FRIEND_GOAL, team],
+    [id, person(from.first_name), lang, JSON.stringify({ step: "name", host: inv.kid_id }), FRIEND_GOAL, team],
   );
   await tg.send(id, T(lang).askName);
   return true;
@@ -999,13 +1023,14 @@ async function waitingMessage(q: Q, tg: Tg, user: User, from: any, text: string)
   const t = T(user.lang);
   if (user.state?.step !== "name") return void (await tg.send(user.id, t.waiting));
   if (text.startsWith("/")) return void (await tg.send(user.id, t.askName));
-  const name = cut(text, 40);
+  const name = person(text);
+  if (!name) return void (await tg.send(user.id, t.askName));
   await q("update bot.users set name = $2 where tg_id = $1::bigint", [user.id, name]);
   await setState(q, user.id, null);
   await tg.send(user.id, `${t.hello(esc(name))}\n${t.waiting}`);
   const [{ owner }] = await q("select invited_by as owner from bot.kids where id = $1", [user.kid]);
   const [host] = await q("select name from bot.users where kid_id = $1 and role = 'child' order by created_at limit 1", [user.state.host ?? owner]);
-  const account = [from.first_name, from.last_name, from.username && `@${from.username}`].filter(Boolean).join(" ");
+  const account = [from.first_name, from.last_name, from.username && `@${from.username}`].filter(Boolean).map(person).join(" ");
   for (const p of await byRole(q, owner, "parent")) {
     const pt = T(p.lang);
     await tg.send(p.id, pt.friendAsk(host ? esc(host.name) : "", esc(name), esc(account)), {
@@ -1051,7 +1076,10 @@ async function dropFriend(q: Q, tg: Tg, owner: number, id: number, now: Date, on
   return u.name;
 }
 
-async function adjust(q: Q, tg: Tg, s: Settings, by: User, date: string, n: number, note: string): Promise<string> {
+async function adjust(q: Q, tg: Tg, s: Settings, by: User, date: string, n: number, note: string): Promise<string | null> {
+  // Снять можно только то, что есть: иначе появился бы невидимый долг, и новые баллы пропадали бы.
+  if (n < 0) n = -Math.min(-n, (await weekStats(q, s, date)).total);
+  if (!n) return null;
   await q("insert into bot.adjustments (date, points, note, kid_id) values ($1::date, $2, $3, $4)", [date, n, note, s.kid]);
   const sign = n > 0 ? `+${n}` : `${n}`;
   for (const c of await byRole(q, s.kid, "child")) await tg.send(c.id, T(c.lang).adjusted(sign, esc(note)));
@@ -1127,8 +1155,13 @@ const UNDO_MIN = 10;
 const undoFrom = (now: Date) => new Date(now.getTime() - UNDO_MIN * 60000).toISOString();
 
 async function undoDone(q: Q, tg: Tg, s: Settings, user: User, task: Task, date: string, slot: number, now: Date): Promise<boolean> {
+  // Отметил без напоминания — запись убираем совсем: иначе ночью она стала бы пропуском.
+  let upd = await q(
+    "delete from bot.entries where task_id = $1 and date = $2::date and slot = $3 and status = 'done' and done_at > $4::timestamptz and reminded_at is null returning id",
+    [task.id, date, slot, undoFrom(now)],
+  );
   // Повтор напоминания отсчитываем заново, иначе он придёт сразу после отмены.
-  const upd = await q(
+  if (!upd.length) upd = await q(
     `update bot.entries set status = 'pending', points = 0, done_at = null,
             reminded_at = case when reminded_at is null then null else $5::timestamptz end
       where task_id = $1 and date = $2::date and slot = $3 and status = 'done' and done_at > $4::timestamptz returning id`,
@@ -1165,6 +1198,8 @@ async function handleCallback(q: Q, tg: Tg, cb: any, now: Date): Promise<void> {
     // В старых сообщениях номера времени нет — это первое.
     const slot = parts[3] === "1" ? 1 : 0;
     if (!task || date !== ln.date || (slot === 1 && task.minutes2 === null)) return await tg.answer(cb.id, t.closed);
+    // Кнопка осталась в чате, а задание уже выключили или перенесли.
+    if (parts[0] !== "un" && (!task.active || !isOn(task, ln.date))) return await tg.answer(cb.id, t.closed);
 
     if (parts[0] === "sn") {
       const upd = await q(
@@ -1290,6 +1325,16 @@ export async function tick(q: Q, tg: Tg, now: Date): Promise<void> {
   if (failed.length) throw failed[0];
 }
 
+// Полчаса не получается написать ребёнку: скорее всего, он остановил бота. Родителям говорим раз в день.
+async function tellSilent(q: Q, tg: Tg, kid: number, children: { id: string }[], parents: { id: string; lang: string }[], date: string) {
+  const others = parents.filter((p) => !children.some((c) => c.id === p.id));
+  if (!others.length || (await q("select 1 as x from bot.kids where id = $1 and silent_on = $2::date", [kid, date])).length) return;
+  const name = esc((await familyKids(q, kid)).find((k) => k.id === kid)?.name ?? "");
+  let told = false;
+  for (const p of others) if ((await tg.send(p.id, T(p.lang).kidSilent(name))) !== null) told = true;
+  if (told) await q("update bot.kids set silent_on = $2::date where id = $1", [kid, date]);
+}
+
 async function tickKid(q: Q, tg: Tg, kid: number, now: Date): Promise<void> {
   const s = await getSettings(q, kid);
   const children = await players(q, kid);
@@ -1345,7 +1390,10 @@ async function tickKid(q: Q, tg: Tg, kid: number, now: Date): Promise<void> {
       buttons: reminderButtons(l, t, ln.date, s, true),
     }));
     // Telegram не принял сообщение — попробуем через минуту. Без напоминания и пропуска не будет.
-    if (!sent) await q("delete from bot.entries where id = $1 and status = 'pending'", [claimed[0].id]);
+    if (!sent) {
+      await q("delete from bot.entries where id = $1 and status = 'pending'", [claimed[0].id]);
+      if (ln.minutes - t.minutes >= 30) await tellSilent(q, tg, kid, children, parents, ln.date);
+    }
   }
 
   // 2. Отложенные: время вышло — напоминаем снова.
@@ -1370,12 +1418,12 @@ async function tickKid(q: Q, tg: Tg, kid: number, now: Date): Promise<void> {
        from bot.slots t
       where t.kid_id = $4 and t.id = e.task_id and t.slot = e.slot and e.date = $1::date and e.status = 'pending' and not e.repeat_sent
         and e.snooze_until is null and e.reminded_at <= $2::timestamptz - make_interval(mins => $3)
-      returning t.id, t.slot, t.title, t.points, t.sets, t.reps, t.unit, t.kind`,
+      returning t.minutes, extract(epoch from t.changed_at)::float8 as changed, t.id, t.slot, t.title, t.points, t.sets, t.reps, t.unit, t.kind`,
     [ln.date, iso, s.repeat_min, kid],
   );
   for (const t of repeats) {
     await toChildren((l) => ({
-      text: T(l).remindAgain(named(t, l), gain(t, left)),
+      text: T(l).remindAgain(named(t, l), gain(t, left, isLate(s, now, t.minutes, t.changed))),
       buttons: reminderButtons(l, t, ln.date, s, false),
     }));
   }
@@ -1408,38 +1456,44 @@ async function tickKid(q: Q, tg: Tg, kid: number, now: Date): Promise<void> {
       returning t.title, t.kind, t.minutes`,
     [ln.date, kid],
   );
-  const titles = missed.filter((t) => t.kind !== "own").sort((a, b) => a.minutes - b.minutes).map((t) => esc(t.title)).join(", ");
+  const gone = missed.filter((t) => t.kind !== "own").sort((a, b) => a.minutes - b.minutes).map((t) => esc(t.title));
+  // Сообщение Telegram не длиннее 4096 знаков.
+  const titles = gone.slice(0, 20).join(", ") + (gone.length > 20 ? ` +${gone.length - 20}` : "");
   if (titles) {
     const st = await streakInfo(q, s.kid, addDays(ln.date, -1)), free = firstWeek(s, addDays(ln.date, -1));
     await toChildren((l) => ({ text: T(l).missed(titles) + (free ? `\n${T(l).freeWeek}` : st.spared && st.cur > 0 ? `\n${T(l).spared}` : ""), silent: true }));
     for (const p of parents) await tg.send(p.id, T(p.lang).toldMissed(titles) + whom + (free ? `\n${T(p.lang).freeWeek}` : ""), { silent: true });
   }
 
-  // 6. Итог прошлой недели — в понедельник с 08:00.
-  if (ln.dow === 1 && ln.minutes >= 8 * 60) {
+  // 6. Итог прошлой недели. Фиксируем сразу, чтобы новая норма его не изменила; рассказываем в понедельник с 08:00.
+  if (ln.dow === 1) {
     const prev = addDays(ln.date, -7);
     const w = await weekStats(q, s, prev);
     if (w.done + w.missed === 0) return;
-    const reached = w.total >= w.goal;
-    const saved = await q(
-      `insert into bot.weeks (week_start, total, goal, reached, kid_id) values ($1::date, $2, $3, $4, $5)
-       on conflict do nothing returning week_start`,
-      [prev, w.total, w.goal, reached, kid],
+    await q(
+      "insert into bot.weeks (week_start, total, goal, reached, kid_id) values ($1::date, $2, $3, $4, $5) on conflict do nothing",
+      [prev, w.total, w.goal, w.total >= w.goal, kid],
     );
-    if (!saved.length) return;
+    if (ln.minutes < 8 * 60) return;
+    const [saved] = await q("update bot.weeks set told = true where week_start = $1::date and kid_id = $2 and not told returning total, goal, reached", [prev, kid]);
+    if (!saved) return;
+    const { total, goal, reached } = saved;
     const golden = reached && w.missed === 0;
     const prize = [s.reward, golden ? s.bonus_reward : ""].filter(Boolean).map(esc).join(" + ");
     const everyone = [...children, ...parents.filter((p) => !children.some((c) => c.id === p.id)).map((p) => ({ ...p, whom }))];
+    let told = false;
     for (const u of everyone as { id: string; lang: string; whom?: string }[]) {
       const t = T(u.lang);
       const text = [
         `<b>${t.sumTitle}</b>${u.whom ?? ""}`,
-        t.sumScore(w.total, w.goal),
+        t.sumScore(total, goal),
         t.sumCount(w.done, w.missed),
         reached ? `${golden ? t.sumGold : t.sumOpen}${prize ? `\n${t.sumPrize(prize)}` : ""}` : t.sumClosed,
       ].join("\n");
-      await tg.send(u.id, text);
+      if ((await tg.send(u.id, text)) !== null) told = true;
     }
+    // Telegram не принял ни одного — попробуем через минуту.
+    if (!told) await q("update bot.weeks set told = false where week_start = $1::date and kid_id = $2", [prev, kid]);
   }
 }
 
@@ -1548,6 +1602,7 @@ async function adminAction(
       if (time2 !== null && time2 <= time) return { error: t.badOrder };
       const old = x.id == null ? null : await getTask(q, s.kid, idOf(x.id));
       if (x.id != null && !old) return { error: t.noTask };
+      if (!old && (await q("select count(*)::int as n from bot.tasks where kid_id = $1 and not deleted", [s.kid]))[0].n >= TASKS_MAX) return { error: t.tooMany(TASKS_MAX) };
       // Своё задание ребёнка остаётся своим, кто бы его ни правил.
       const kind = old?.kind === "own" ? "own" : [...BASE_KINDS, "parent"].includes(x.kind) ? x.kind : (old?.kind ?? "parent");
       const base = groupOf(kind) === "base";
@@ -1587,6 +1642,10 @@ async function adminAction(
         await q("update bot.tasks set common = null where common = $1 and (select count(*) from bot.tasks where common = $1 and not deleted) < 2", [old.common]);
       }
       if (old) {
+        // Добавили утро: сегодняшняя отметка остаётся у своего, вечернего времени.
+        if (old.minutes2 === null && time2 === old.minutes) {
+          await q("update bot.entries set slot = 1 where date = $1::date and slot = 0 and task_id in (select id from bot.tasks where id = $2 or common = $3::int)", [date, id, all ? old.common : null]);
+        }
         // Время изменения трогаем только вместе с расписанием: от него зависит, напоминать ли ещё сегодня.
         await q(
           `update bot.tasks set
@@ -1612,7 +1671,7 @@ async function adminAction(
     case "admin_delete": {
       const task = await getTask(q, s.kid, idOf(body.id));
       if (!task) return { error: t.noTask };
-      if (body.action === "admin_toggle") await q("update bot.tasks set active = $3::boolean, changed_at = $2::timestamptz where id in " + COPIES, [task.id, now.toISOString(), !task.active]);
+      if (body.action === "admin_toggle") await q("update bot.tasks set active = $3::boolean, changed_at = $2::timestamptz where id in " + COPIES, [task.id, now.toISOString(), typeof body.on === "boolean" ? body.on : !task.active]);
       else await q("update bot.tasks set deleted = true, active = false where id in " + COPIES, [task.id]);
       return body.action === "admin_delete" ? { message: t.deleted } : {};
     }
@@ -1632,6 +1691,8 @@ async function adminAction(
       return { message: t.deleted };
     }
     case "admin_unmark": {
+      // Экран мог остаться открытым со вчера.
+      if (body.date !== undefined && body.date !== date) return { error: t.dayOver };
       // Отметка снимается целиком: ни баллов, ни пропуска.
       await q("delete from bot.entries where task_id in (select id from bot.tasks where id = $1 and kid_id = $4) and date = $2::date and slot = $3", [idOf(body.id), date, body.slot === 1 ? 1 : 0, s.kid]);
       const task = await getTask(q, s.kid, idOf(body.id));
@@ -1648,7 +1709,7 @@ async function adminAction(
       const text = (v: unknown, n: number) => cut(String(v ?? "").trim(), n);
       await q("update bot.kids set weekly_goal = $1, reward = $2, bonus_reward = $3 where id = $4", [goal, text(body.reward ?? s.reward, 200), text(body.bonus ?? s.bonus_reward, 200), s.kid]);
       if (body.childName === undefined) return { message: t.saved };
-      const name = text(body.childName, 40);
+      const name = person(body.childName);
       if (s.kid === OWNER) await q("update bot.settings set child_name = $1 where id = 1", [name || null]);
       if (name) await q("update bot.users set name = $1 where kid_id = $2 and role = 'child'", [name, s.kid]);
       return { message: t.saved };
@@ -1656,7 +1717,8 @@ async function adminAction(
     case "admin_adjust": {
       const n = intIn(body.points, -10000, 10000);
       if (!n) return { error: t.badNumber };
-      return { message: `${await adjust(q, tg, s, user, date, n, cut(String(body.note ?? "").trim(), 200))} ⭐` };
+      const sign = await adjust(q, tg, s, user, date, n, cut(String(body.note ?? "").trim(), 200));
+      return sign === null ? { error: t.nothingToTake } : { message: `${sign} ⭐` };
     }
     case "admin_copy":
       await q("update bot.users set test = $2 where tg_id = $1::bigint", [user.id, body.on === true]);
@@ -1858,6 +1920,12 @@ export async function handleApi(
   const user = uid ? await getUser(q, uid) : null;
   if (!user) return { status: 403, json: { error: "forbidden" } };
   if (user.waiting) return { status: 200, json: { waiting: true, lang: user.lang } };
+  // Родитель действует на того ребёнка, который у него на экране, а не на выбранного с другого телефона.
+  if (user.role === "parent" && typeof body?.action === "string" && body.action.startsWith("admin_") && body.kid !== undefined && body.kid !== user.kid) {
+    if (!(await familyKids(q, user.kid)).some((k) => k.id === body.kid)) return { status: 400, json: { error: T(user.lang).noKid } };
+    await q("update bot.users set kid_id = $2 where tg_id = $1::bigint and role = 'parent'", [user.id, body.kid]);
+    Object.assign(user, await getUser(q, user.id));
+  }
   let s = await getSettings(q, user.kid);
   const ln = localNow(now, s.timezone);
   let message: string | undefined;
@@ -1889,7 +1957,7 @@ export async function handleApi(
     const xp = await totalXp(q, s.kid);
     const old = gridOf(user.build);
     const grid = String(body.grid ?? "");
-    if (user.role !== "child" || !validGrid(grid, old, xp, await budgetOf(q, s.kid, xp, await cityOf(q, user.id)), user.plans)) return { status: 400, json: { error: T(user.lang).noBlocks } };
+    if (user.role !== "child" || (body.wipes ?? s.wipes) !== s.wipes || !validGrid(grid, old, xp, await budgetOf(q, s.kid, xp, await cityOf(q, user.id)), user.plans)) return { status: 400, json: { error: T(user.lang).noBlocks } };
     await q("update bot.users set build = $2 where tg_id = $1::bigint", [user.id, grid]);
     user.build = grid;
     await markPlan(q, user);
@@ -1905,8 +1973,12 @@ export async function handleApi(
     moved = r.moved;
   } else if (typeof body?.action === "string" && body.action.startsWith("admin_")) {
     if (user.role !== "parent") return { status: 403, json: { error: "forbidden" } };
-    const r = await adminAction(q, tg, user, s, body, ln.date, now);
+    // Ответ потерялся, и родитель нажал ещё раз: действие уже выполнено.
+    const rid = typeof body.rid === "string" ? body.rid.slice(0, 80) : null;
+    const again = rid && (await q("select 1 as x from bot.users where tg_id = $1::bigint and last_rid = $2", [user.id, rid])).length > 0;
+    const r: Awaited<ReturnType<typeof adminAction>> = again ? { message: T(user.lang).saved } : await adminAction(q, tg, user, s, body, ln.date, now);
     if (r.error) return { status: 400, json: { error: r.error } };
+    if (rid && !again) await q("update bot.users set last_rid = $2 where tg_id = $1::bigint", [user.id, rid]);
     if (body.action === "admin_task") await syncTeam(q, user.team, s.timezone, now);
     message = r.message;
     invite = r.invite;
@@ -1973,6 +2045,7 @@ export async function handleApi(
       // budget — блоки для этого участка: те, что стоят в Городе, уже вычтены.
       build: {
         grid: gridOf(kid.build),
+        wipes: s.wipes,
         size: GRID.size,
         height: GRID.height,
         budget: await budgetOf(q, s.kid, xp, city),

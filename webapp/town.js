@@ -258,7 +258,7 @@ const Town = (() => {
 
   async function setup() {
     T = await import("./vendor/three.js");
-    gl = new T.WebGLRenderer({ canvas: ui.cv, antialias: true, powerPreference: "low-power" });
+    try { gl = new T.WebGLRenderer({ canvas: ui.cv, antialias: true, powerPreference: "low-power" }); } catch (e) { failed = true; throw e; }
     gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.shadowMap.autoUpdate = false;
     scene = new T.Scene(); scene.background = new T.Color("#a9dcf7"); scene.fog = new T.Fog("#a9dcf7", 200, 900);
@@ -549,8 +549,9 @@ const Town = (() => {
       if (to.done && !reveal) to.done();
       draw(0); tick();
     } catch (e) {
-      if (gl && scene) { ui.wait.hidden = !!map; if (!map) ui.wait.textContent = failText(e); else toast(tr().offline); }
-      else { failed = true; fail(); }
+      // Телефон не умеет 3D — говорим об этом; сеть подвела — в следующий раз карта попробует снова.
+      if (failed) fail();
+      else { ui.wait.hidden = !!map; if (!map) ui.wait.textContent = failText(e); else toast(failText(e)); }
       if (to.done) to.done();
     }
   }

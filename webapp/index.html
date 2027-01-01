@@ -253,11 +253,11 @@ canvas.world { display: block; width: 100%; padding: 0 !important; touch-action:
 .notice { text-align: center; padding: 28px 16px; }
 .notice p { margin: 8px 0 16px; }
 .toast {
-  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 80px); z-index: 6;
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 80px); z-index: 12;
   background: var(--panel-lo); color: #fff; padding: 10px 18px; font-weight: var(--w-strong); border-radius: var(--radius);
-  transition: transform .25s, opacity .25s; pointer-events: none; white-space: nowrap; opacity: 0;
+  transition: transform .25s, opacity .25s; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); text-align: center; opacity: 0;
 }
-[data-skin="toy"] .toast { border-radius: 999px; }
+[data-skin="toy"] .toast { border-radius: 22px; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 .demo { text-align: center; font-size: 12px; color: var(--ink-dim); }
 [data-skin="toy"] .demo { color: #fff; }
@@ -628,7 +628,7 @@ button.mate:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; 
 <script src="model.js"></script>
 <script src="town.js"></script>
 <script>
-const API = "https://hfkfaryebmglqidogpql.supabase.co/functions/v1/bot";
+const API = "https://<PROJECT_REF>.supabase.co/functions/v1/bot";
 const tg = window.Telegram && window.Telegram.WebApp;
 const DEMO = new URLSearchParams(location.search).has("demo");
 const $ = (id) => document.getElementById(id);
@@ -654,7 +654,7 @@ const L = {
     ranks: ["Новичок", "Ученик", "Строитель", "Мастер", "Силач", "Чемпион", "Легенда"],
     badges: { first: ["Первый шаг", "Сделай первое задание"], ten: ["Десятка", "Сделай 10 заданий"], fifty: ["Полсотни", "Сделай 50 заданий"], streak3: ["Разогрев", "3 дня подряд без пропусков"], streak7: ["Железная неделя", "7 дней подряд без пропусков"], lvl3: ["Уровень 3", "Дойди до 3 уровня"], lvl5: ["Уровень 5", "Дойди до 5 уровня"], chest: ["Кладоискатель", "Открой сундук недели"], perfect: ["Идеальный день", "Сделай всю базу за день"], builder: ["Строитель", "Поставь 30 блоков"], plan: ["Архитектор", "Собери постройку по чертежу"], city: ["Градостроитель", "Поставь 3 дома в Город"] },
     trophyGot: "Новый трофей: ", streakDays: (n) => "серия " + n + " дн.", placed: (n) => "Поставлено блоков: " + n,
-    levelUp: "Новый уровень!", newBlock: "Новый блок: ", cool: "Круто!", saveFail: "Не сохранилось", saveLater: "Нет связи. Блоки сохраню, когда она появится", staleTitle: "Игра открыта слишком давно", staleText: "Закрой её и открой заново кнопкой «Игра» в чате.", retry: "Ещё раз", error: "Ошибка", offline: "Нет связи", offlineText: "Проверь интернет и попробуй ещё раз.",
+    levelUp: "Новый уровень!", newBlock: "Новый блок: ", cool: "Круто!", saveFail: "Не сохранилось", saveLater: "Нет связи. Блоки сохраню, когда она появится", staleTitle: "Игра открыта слишком давно", staleText: "Закрой её и открой заново кнопкой «Игра» в чате.", retry: "Ещё раз", error: "Сбой на сервере. Стоит повторить через минуту", offline: "Нет связи", offlineText: "Проверь интернет и попробуй ещё раз.",
     unknown: "Бот тебя не знает", unknownText: "Попроси родителя прислать ссылку-приглашение.",
     outside: "Открой через бота", outsideText: "Это приложение работает внутри Telegram: нажми кнопку «Игра» в чате с ботом.",
     demo: "Пример: данные не настоящие", sec: " сек", pointsWord: "Баллы", setGo: (n) => "Подход " + n, switchTo: "Switch to English",
@@ -676,7 +676,7 @@ const L = {
     ranks: ["Rookie", "Apprentice", "Builder", "Master", "Strongman", "Champion", "Legend"],
     badges: { first: ["First step", "Do your first task"], ten: ["Ten", "Do 10 tasks"], fifty: ["Fifty", "Do 50 tasks"], streak3: ["Warm-up", "3 days in a row with no misses"], streak7: ["Iron week", "7 days in a row with no misses"], lvl3: ["Level 3", "Reach level 3"], lvl5: ["Level 5", "Reach level 5"], chest: ["Treasure hunter", "Open the weekly chest"], perfect: ["Perfect day", "Do all core tasks in a day"], builder: ["Builder", "Place 30 blocks"], plan: ["Architect", "Complete a blueprint"], city: ["City founder", "Put 3 houses in the City"] },
     trophyGot: "New trophy: ", streakDays: (n) => n + "-day streak", placed: (n) => "Blocks placed: " + n,
-    levelUp: "Level up!", newBlock: "New block: ", cool: "Cool!", saveFail: "Not saved", saveLater: "No connection. I'll save your blocks when it's back", staleTitle: "The game has been open too long", staleText: "Close it and open it again with the “Игра” (Game) button in the chat.", retry: "Try again", error: "Error", offline: "No connection", offlineText: "Check the internet and try again.",
+    levelUp: "Level up!", newBlock: "New block: ", cool: "Cool!", saveFail: "Not saved", saveLater: "No connection. I'll save your blocks when it's back", staleTitle: "The game has been open too long", staleText: "Close it and open it again with the “Игра” (Game) button in the chat.", retry: "Try again", error: "Server problem. Try again in a minute", offline: "No connection", offlineText: "Check the internet and try again.",
     unknown: "The bot doesn't know you", unknownText: "Ask your parent for an invite link.",
     outside: "Open it from the bot", outsideText: "This app works inside Telegram: tap the “Game” button in the chat with the bot.",
     demo: "Sample: this is not real data", sec: " sec", pointsWord: "Points", setGo: (n) => "Set " + n, switchTo: "Переключить на русский",
@@ -709,7 +709,7 @@ function toast(text) {
   t.textContent = text;
   t.classList.add("show");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
+  toast.timer = setTimeout(() => t.classList.remove("show"), Math.max(1800, Math.min(6000, String(text).length * 70)));
 }
 
 // Вибрация — только вместе с видимым откликом. tick — смена выбора, light/medium — нажатие, success/error — итог.
@@ -735,16 +735,17 @@ function countTo(node, to, text) {
 }
 
 // Песочница: детский экран для родителя, все изменения живут в памяти страницы.
-let sandbox = false;
+let sandbox = false, realState = null;
 function resetView() { Town.reset(); Goal.reset(); clearTimeout(saveTimer); dirty = false; prevLevel = prevBadges = null; grid = null; justDone = ""; delete $("xp-text").dataset.v; delete $("week-text").dataset.v; tab = "tasks"; mode = "add"; sel = "0"; scrollTo(0, 0); }
 function startSandbox(d) {
-  resetView(); sandbox = true; setsDone = {}; demoData.d = d;
+  realState = state; resetView(); sandbox = true; setsDone = {}; demoData.d = d;
   if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(leaveSandbox); }
   load();
 }
 function leaveSandbox() {
   Exercises.close(); Timer.close(); Timer.stopRest();
   resetView(); sandbox = false; setsDone = readSets(); demoData.d = null; $("levelup").hidden = true;
+  state = realState; render(); // свой экран сразу, даже без связи
   if (tg && tg.BackButton) { tg.BackButton.offClick(leaveSandbox); tg.BackButton.hide(); }
   load();
 }
@@ -753,8 +754,8 @@ function leaveSandbox() {
 const groupOf = (kind) => (kind === "parent" || kind === "own" ? kind : "base");
 const today = () => new Date().toLocaleDateString("en-CA");
 function readSets() { try { const v = JSON.parse(localStorage.getItem("sets") || "{}"); return v.day === today() ? v.map : {}; } catch (e) { return {}; } }
-function saveSets() { if (!sandbox) try { localStorage.setItem("sets", JSON.stringify({ day: today(), map: setsDone })); } catch (e) {} }
-let setsDone = readSets(), justDone = "", newPip = "";
+function saveSets() { if (!sandbox) try { localStorage.setItem("sets", JSON.stringify({ day: setsDay, map: setsDone })); } catch (e) {} }
+let setsDone = readSets(), setsDay = today(), justDone = "", newPip = "";
 
 // Пример родительского экрана: ?demo=admin.
 function demoParent(body) {
@@ -911,6 +912,7 @@ async function call(body) {
 }
 
 function problem(title, text, canRetry) {
+  Admin.hide(); // форма или вкладки родителя закрыли бы сообщение
   $("loading").hidden = true; $("screen").hidden = true; $("tabs").hidden = true; $("problem").hidden = false;
   $("problem-title").textContent = title; $("problem-text").textContent = text; $("retry").hidden = !canRetry; $("retry").textContent = tr().retry;
 }
@@ -1088,6 +1090,7 @@ function showTab(name, to) {
   tab = name;
   document.querySelectorAll("[data-tab]").forEach((e) => { e.hidden = e.dataset.tab !== name; });
   if (name === "build" && state) drawWorld();
+  if (name === "tasks" && fresh && stale) { stale = false; render(); } // после стройки подсказка про блоки уже другая
   if (name === "city" && state) fresh || to ? Town.open(to) : Town.sync();
   document.querySelectorAll("#tabs button").forEach((b) => { b.classList.toggle("on", b.dataset.go === name); if (b.dataset.go === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }
@@ -1307,7 +1310,7 @@ function coast(v) {
   animate((ms) => { ang = a0 + v * 260 * (1 - Math.exp(-ms / 260)); return ms < 1300; });
 }
 function turnBy(delta) {
-  const a0 = ang;
+  const a0 = ang; falling = null;
   animate((ms) => { const k = Math.min(1, ms / 320); ang = a0 + delta * (1 - (1 - k) ** 3); return k < 1; });
 }
 
@@ -1371,6 +1374,7 @@ $("mode-add").onclick = () => { mode = "add"; renderBuild(); };
 $("mode-del").onclick = () => { mode = "del"; renderBuild(); };
 $("undo").onclick = () => {
   if (!past.length) return;
+  cancelAnimationFrame(animate.raf);
   grid = past.pop(); dirty = true; falling = null;
   haptic("light"); drawWorld(); buildCounter();
   clearTimeout(saveTimer); saveTimer = setTimeout(saveBuild, 700);
@@ -1378,13 +1382,13 @@ $("undo").onclick = () => {
 $("turn").onclick = () => { haptic("light"); turnBy(Math.PI / 2); };
 addEventListener("resize", () => { if (state && tab === "build") drawWorld(); });
 
-let saving = false, offlineTold = false;
+let saving = false, offlineTold = false, saves = 0, stale = false;
 async function saveBuild() {
   const sent = grid;
   saving = true;
   try {
-    const r = await call({ action: "build", grid: sent }), was = state.build.planDone;
-    state.build = r.build;
+    const r = await call({ action: "build", grid: sent, wipes: state.build.wipes }), was = state.build.planDone;
+    state.build = r.build; saves++; stale = true;
     if (was !== r.build.planDone) renderBuild();
     state.badges = r.badges;
     renderTrophies();
@@ -1468,7 +1472,9 @@ document.addEventListener("visibilitychange", () => {
   if (!state) return;
   // Уходя, досохраняем стройку: последние блоки могли не успеть.
   if (document.hidden) { if (dirty && !saving) { clearTimeout(saveTimer); saveBuild(); } return; }
-  if (state.role === "parent" || sandbox) return;
+  if (sandbox) return;
+  // Родителю тоже нужен свежий экран, но не посреди правки.
+  if (state.role === "parent") { if (!Admin.busy() && Date.now() - loadedAt > 60000) load(); return; }
   // Вернулся — берём свежий экран: за ночь день мог смениться, а родитель — поменять задания.
   if (!dirty && Date.now() - loadedAt > 60000) load(); else render();
 });
@@ -1478,7 +1484,10 @@ const failText = (e) => (!e.status ? tr().offline : e.status >= 500 ? tr().error
 const staleLogin = () => { const at = tg && tg.initDataUnsafe && tg.initDataUnsafe.auth_date; return !!at && Date.now() / 1000 - at > 86000; };
 async function load(body) {
   try {
-    const s = await call(body || {});
+    let seen = saves, s = await call(body || {});
+    // Пока ждали ответ, сохранилась стройка: в нём ещё старые блоки, берём свежий экран.
+    while (seen !== saves && !s.waiting) { seen = saves; const { message, built, moved, invite, visit } = s; s = { ...(await call({})), message, built, moved, invite, visit }; }
+    if (setsDay !== today()) { setsDay = today(); if (!sandbox) setsDone = readSets(); }
     if (s.waiting) { state = null; if (L[s.lang]) lang = s.lang; problem(Friends.w().waitTitle, Friends.w().waitText + " " + Friends.w().nameFirst, true); return null; }
     state = s; loadedAt = Date.now();
     for (const k of state.today) { k.openAt = k.wait ? Date.now() + k.wait * 60000 : 0; k.undoAt = k.undo ? Date.now() + k.undo * 1000 : 0; }
@@ -1486,14 +1495,16 @@ async function load(body) {
     return state;
   } catch (e) {
     if (e.status === 403 && staleLogin()) problem(tr().staleTitle, tr().staleText, false);
+    else if (e.status === 403 && state && state.role === "parent") problem(Admin.words().gone, Admin.words().goneText, false);
     else if (e.status === 403) problem(tr().unknown, tr().unknownText, false);
-    else if (state) toast(failText(e));
-    else problem(tr().offline, tr().offlineText, true);
+    else if (state) { toast(failText(e)); if (e.status === 400 && body && body.action === "done") load(); } // экран мог остаться со вчера
+    else problem(e.status ? tr().error : tr().offline, e.status ? "" : tr().offlineText, true);
     return null;
   }
 }
 
 async function done(k, btn) {
+  if (!btn) return; // задание уже закрыли в другом месте
   const r = btn.getBoundingClientRect(), key = k.id + "-" + k.slot;
   confetti(btn); haptic("medium");
   btn.disabled = true;
