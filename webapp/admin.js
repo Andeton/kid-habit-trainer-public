@@ -537,17 +537,24 @@ const Admin = (() => {
   function parkBuild() { $("screen").insertBefore($("build-panel"), $("plans-panel")); $("plans-panel").after($("map-panel"), $("city-panel")); }
 
   // Песочница: детский экран на настоящих заданиях, но все нажатия остаются в памяти страницы.
-  function enterSandbox() {
-    const real = state, ex = demoCity([["house", "24433", 0], ["well", "2433", 6], ["tower", "224433", 0]]);
+  // Соседи по карте тоже настоящие: вместо выдуманного друга — брат, сестра и друзья с их городами.
+  let entering = false;
+  async function enterSandbox() {
+    if (entering) return;
+    entering = true;
+    let all;
+    try { all = (await call({ action: "map" })).map; } catch (e) { return toast(failText(e)); } finally { entering = false; }
+    if (sandbox) return;
+    const real = state, mates = all.filter((m) => !m.me), name = real.admin.child.name || real.name, possible = 21 * (mates.length + 1), ex = demoCity([["house", "24433", 0], ["well", "2433", 6], ["tower", "224433", 0]]);
     townFor = null;
     parkBuild();
     startSandbox({
-      role: "child", name: real.admin.child.name || real.name, lang, skin: "blocks",
+      role: "child", name, lang, mates: all, skin: "blocks",
       level: { level: 14, xp: 4020, cur: 380, need: 560 },
       stars: { base: { got: 0, max: 30 }, parent: { got: 0, max: 30 }, own: { got: 0, max: 15 } },
       week: { total: Math.max(0, real.week.goal - 15), goal: real.week.goal, reward: real.week.reward, bonus: real.week.bonus, missed: 0 },
       streak: 2, badges: ["first"], build: { ...real.build, grid: ".".repeat(real.build.grid.length), budget: 200, planEnough: 0.4, plan: null, planDone: false, city: ex, order: null, offers: [], plans: real.build.plans.map((p) => ({ ...p, done: ex.some((c) => c.plan === p.key) })) },
-      friends: [], team: { marks: 8, possible: 54, goal: 33, blocks: 10, cheers: {}, members: [{ id: 2, name: lang === "ru" ? "Друг" : "Friend", skin: "toy", level: 4, streak: 5, marks: 5, possible: 21, title: null, cheered: false }, { id: 1, name: real.admin.child.name || real.name, skin: "blocks", me: true, level: 14, streak: 2, marks: 3, possible: 21, title: null }] },
+      friends: [], team: mates.length ? { marks: 3, possible, goal: Math.ceil(possible * 0.6), blocks: 10, cheers: {}, members: [{ id: 0, name, skin: "blocks", me: true, level: 14, streak: 2, marks: 3, possible: 21, title: null }, ...mates.map((m) => ({ id: m.id, name: m.name, skin: "blocks", level: m.level, streak: 0, marks: null, title: null, cheered: false }))] } : undefined,
       soon: real.admin.tasks.filter((k) => k.active && k.dates && k.dates.length && !k.dates.includes(Days.now())).map((k) => ({ ...k, date: k.dates.find((d) => d > Days.now()) })).filter((k) => k.date),
       today: real.admin.tasks.filter((k) => k.active && (!k.dates || !k.dates.length || k.dates.includes(Days.now()))).flatMap((k) => [k.time, k.time2].filter(Boolean).map((time, slot) => ({ ...k, slot, time, status: "none" }))).sort((a, b) => (a.time < b.time ? -1 : 1)),
     });

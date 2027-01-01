@@ -807,6 +807,7 @@ const demoCity = (list) => list.map(([key, mats, skip], lot) => ({ id: 100 + lot
 function demoMap(d) {
   const other = { 2: [["house", "24473", 0], ["gate", "2244", 9], ["ship", "3377", 0], ["well", "2003"], ["tower", "224467", 0], ["bridge", "233"], ["pyramid", "667"], ["castle", "222244", 11]], 4: [["house", "0776", 6], ["well", "7117", 5], ["pyramid", "551"]] };
   const me = { id: 1, name: d.name, me: true, level: d.level.level, grid: d.build.grid, city: d.build.city };
+  if (d.mates) return d.mates.map((m) => (m.me ? { ...me, id: m.id } : m));
   return d.team ? d.team.members.map((m) => (m.me ? me : { id: m.id, name: m.name, me: false, level: m.level, grid: ".".repeat(384), city: demoCity(other[m.id] || []) })) : [me];
 }
 
@@ -845,7 +846,8 @@ function demoData(body) {
   if (body.action === "lang") d.lang = body.lang;
   const b = d.build, count = (g) => g.replace(/\./g, "").length;
   d.built = d.invite = d.visit = undefined;
-  if (body.action === "visit") d.visit = { id: body.id, name: d.team.members.find((m) => m.id === body.id).name, grid: body.id === 2 ? DEMO_PLANS[2].cells.reduce((g, i) => { g[i] = i < 128 ? "4" : "3"; return g; }, Array(384).fill(".")).join("") : ".".repeat(384), city: body.id === 2 ? [{ plan: "well", grid: DEMO_PLANS[0].cells.reduce((g, i) => { g[i] = "1"; return g; }, Array(384).fill(".")).join("") }] : [] };
+  if (body.action === "visit" && d.mates) d.visit = d.mates.find((m) => m.id === body.id);
+  else if (body.action === "visit") d.visit = { id: body.id, name: d.team.members.find((m) => m.id === body.id).name, grid: body.id === 2 ? DEMO_PLANS[2].cells.reduce((g, i) => { g[i] = i < 128 ? "4" : "3"; return g; }, Array(384).fill(".")).join("") : ".".repeat(384), city: body.id === 2 ? [{ plan: "well", grid: DEMO_PLANS[0].cells.reduce((g, i) => { g[i] = "1"; return g; }, Array(384).fill(".")).join("") }] : [] };
   if (body.action === "cheer") d.team.members.find((m) => m.id === body.id).cheered = true;
   if (body.action === "friend_invite" || body.action === "parent_invite") d.invite = "https://t.me/example_bot?start=123";
   if (body.action === "base_time") d.today.find((x) => x.id === body.id).time = body.time;

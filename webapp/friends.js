@@ -46,13 +46,14 @@ const Friends = (() => {
     head.append(el("b", "", full ? t.full : t.left(team.goal - team.marks)), count);
     body.replaceChildren(head, bar(team.marks, team.goal, "gold"));
     for (const m of team.members) {
-      const row = el(m.me ? "div" : "button", "mate" + (m.me ? " me" : "")), text = el("div", "t"), score = el("span", "num", m.marks + t.of + m.possible);
+      const row = el(m.me ? "div" : "button", "mate" + (m.me ? " me" : "")), text = el("div", "t"), known = m.marks !== null; // в проверке у родителя счёта остальных детей нет
+      const score = el("span", "num", known ? m.marks + t.of + m.possible : "");
       const face = document.createElementNS("http://www.w3.org/2000/svg", "svg"), use = document.createElementNS("http://www.w3.org/2000/svg", "use");
       use.setAttribute("href", "#face-" + (m.skin === "toy" ? "toy" : "blocks")); face.setAttribute("aria-hidden", "true"); face.append(use);
       text.append(el("b", "", m.name + (m.me ? " (" + t.me + ")" : "")), el("span", "dim num", t.level + m.level + (m.streak ? " · " + t.streak(m.streak) : "")));
       if (m.title) text.append(el("span", "won", t.titles[m.title]));
       if (!m.me) { row.type = "button"; text.append(el("span", "look", t.look)); row.onclick = () => visit(m, row); }
-      row.append(face, text, score, bar(m.marks, m.possible, "thin"));
+      row.append(face, text, score, ...(known ? [bar(m.marks, m.possible, "thin")] : []));
       body.append(row);
     }
     const got = Object.keys(t.cheers).filter((k) => team.cheers[k]).map((k) => t.cheers[k] + " × " + team.cheers[k]);
